@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Project Sycamore — 3D Wireframe Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+<script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/exporters/OBJExporter.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/renderers/CSS2DRenderer.js"></script>
+
+<style>
+  :root {
+    --bg: #0b1310;
+    --panel: rgba(14, 24, 20, 0.82);
+    --panel-brd: rgba(95, 200, 143, 0.22);
+    --green: #5fc88f;
+    --green-hi: #8ef0b4;
+    --amber: #f2b24a;
+    --slate: #7fb0e0;
+    --dim: #b7cabf;
+    --muted: #6f8a80;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+  * , *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); }
+  body { font-family: 'Source Sans 3', sans-serif; color: var(--dim); }
+
+  #viewport { position: fixed; inset: 0; }
+  #viewport canvas { display: block; }
+
+  /* corner vignette */
+  #viewport::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 240px 40px rgba(0,0,0,0.55);
+  }
+
+  /* ── Title block (top-left) ── */
+  #titleblk {
+    position: fixed; top: 22px; left: 24px; z-index: 10;
+    border: 1px solid var(--panel-brd); background: var(--panel);
+    backdrop-filter: blur(8px); padding: 14px 18px 13px; max-width: 340px;
+  }
+  #titleblk .eyebrow { font-family: var(--mono); font-size: 10px; letter-spacing: 0.22em;
+    color: var(--green); text-transform: uppercase; }
+  #titleblk h1 { font-family: 'Cormorant Garamond', serif; font-weight: 600;
+    font-size: 27px; line-height: 1.04; color: #eaf4ee; margin: 5px 0 2px; }
+  #titleblk .sub { font-family: var(--mono); font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+
+  /* ── Control panel (left) ── */
+  #panel {
+    position: fixed; left: 24px; bottom: 22px; z-index: 10; width: 290px;
+    border: 1px solid var(--panel-brd); background: var(--panel);
+    backdrop-filter: blur(10px);
+  }
+  .psec { padding: 13px 16px; border-bottom: 1px solid rgba(95,200,143,0.12); }
+  .psec:last-child { border-bottom: none; }
+  .plabel { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 9px; }
+
+  .configs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .cfg {
+    font-family: var(--mono); font-size: 10px; text-align: left; cursor: pointer;
+    border: 1px solid rgba(95,200,143,0.20); background: transparent; color: var(--dim);
+    padding: 8px 9px; line-height: 1.25; transition: all .16s; border-radius: 2px;
+  }
+  .cfg .n { display: block; font-size: 8.5px; color: var(--muted); margin-bottom: 2px; }
+  .cfg:hover { border-color: var(--green); color: var(--green-hi); }
+  .cfg.on { background: rgba(95,200,143,0.14); border-color: var(--green); color: var(--green-hi); }
+  .cfg.full { grid-column: 1 / -1; }
+
+  .slider { margin-bottom: 13px; }
+  .slider:last-child { margin-bottom: 0; }
+  .slider .row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+  .slider .nm { font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
+  .slider .vl { font-family: var(--mono); font-size: 10.5px; color: var(--amber); font-weight: 500; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 3px;
+    background: rgba(95,200,143,0.18); border-radius: 2px; outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
+    background: var(--green-hi); cursor: pointer; border: 2px solid #0b1310;
+    box-shadow: 0 0 0 1px var(--green);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 13px; height: 13px; border-radius: 50%; background: var(--green-hi);
+    cursor: pointer; border: 2px solid #0b1310; box-shadow: 0 0 0 1px var(--green);
+  }
+  input[type=range]:disabled { opacity: 0.32; }
+
+  .toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tg {
+    font-family: var(--mono); font-size: 9.5px; cursor: pointer; user-select: none;
+    border: 1px solid rgba(95,200,143,0.20); background: transparent; color: var(--muted);
+    padding: 6px 10px; border-radius: 2px; transition: all .15s;
+  }
+  .tg.on { color: var(--green-hi); border-color: var(--green); background: rgba(95,200,143,0.10); }
+  .tg.amber.on { color: var(--amber); border-color: var(--amber); background: rgba(242,178,74,0.10); }
+
+  .btn {
+    width: 100%; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.05em;
+    cursor: pointer; border: 1px solid var(--amber); background: rgba(242,178,74,0.10);
+    color: var(--amber); padding: 9px; border-radius: 2px; transition: all .15s;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .btn:hover { background: rgba(242,178,74,0.20); }
+  .btn .x { font-size: 9px; opacity: 0.7; }
+
+  /* ── HUD (top-right) ── */
+  #hud {
+    position: fixed; top: 22px; right: 24px; z-index: 10; width: 216px;
+    border: 1px solid var(--panel-brd); background: var(--panel);
+    backdrop-filter: blur(10px); padding: 13px 16px;
+  }
+  #hud .plabel { margin-bottom: 11px; }
+  .read { display: flex; justify-content: space-between; align-items: baseline;
+    font-family: var(--mono); font-size: 10.5px; padding: 4px 0; border-bottom: 1px dotted rgba(95,200,143,0.12); }
+  .read:last-child { border-bottom: none; }
+  .read .k { color: var(--muted); }
+  .read .v { color: var(--green-hi); font-weight: 500; }
+  .read .v.amber { color: var(--amber); }
+  .read .v.slate { color: var(--slate); }
+  #hud .specs { margin-top: 11px; padding-top: 10px; border-top: 1px solid rgba(95,200,143,0.14); }
+  #hud .specs .read .v { color: var(--dim); font-weight: 400; }
+  #hud .note { font-family: var(--mono); font-size: 8.5px; color: var(--muted);
+    margin-top: 9px; line-height: 1.5; opacity: 0.8; }
+
+  /* ── Orbit hint (bottom-right) ── */
+  #hint {
+    position: fixed; bottom: 22px; right: 24px; z-index: 10;
+    font-family: var(--mono); font-size: 9.5px; color: var(--muted);
+    text-align: right; line-height: 1.7; opacity: 0.8;
+  }
+  #hint b { color: var(--dim); font-weight: 500; }
+
+  /* ── 3D labels ── */
+  .lab3d-label {
+    font-family: var(--mono); font-size: 10px; color: var(--lc, #8ef0b4);
+    white-space: nowrap; pointer-events: none; transform: translate(10px, -50%);
+    text-shadow: 0 0 8px #0b1310, 0 0 8px #0b1310;
+  }
+  .lab3d-label::before {
+    content: ''; position: absolute; left: -10px; top: 50%; width: 7px; height: 7px;
+    border: 1px solid currentColor; border-radius: 50%; transform: translateY(-50%);
+    background: rgba(11,19,16,0.6);
+  }
+  .lab3d-label b { font-weight: 600; }
+  .lab3d-label span { display: block; font-size: 8.5px; opacity: 0.7; color: var(--dim); margin-top: 1px; }
+
+  .desc-line { font-family: var(--mono); font-size: 9px; color: var(--muted);
+    line-height: 1.55; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div id="viewport"></div>
+
+<div id="titleblk">
+  <div class="eyebrow">Project Sycamore · CFD/FEA Reference</div>
+  <h1>3D Wireframe Lab</h1>
+  <div class="sub">Biomimetic samara micro-flyer · procedural edge geometry · OBJ export</div>
+</div>
+
+<div id="hud">
+  <div class="plabel">Live State</div>
+  <div class="read"><span class="k">Mode</span><span class="v" id="r-config">Active</span></div>
+  <div class="read"><span class="k">Wing fold</span><span class="v amber" id="r-morph">0%</span></div>
+  <div class="read"><span class="k">Spin rate</span><span class="v" id="r-rpm">220 rpm</span></div>
+  <div class="read"><span class="k">Core counter-rot</span><span class="v slate" id="r-counter">100%</span></div>
+  <div class="read"><span class="k">Payload slip</span><span class="v slate" id="r-slip">0 rpm</span></div>
+  <div class="read"><span class="k">Descent</span><span class="v amber" id="r-descent">1.2 m/s</span></div>
+  <div class="specs">
+    <div class="plabel" style="margin-bottom:7px;">Nominal Geometry*</div>
+    <div class="read"><span class="k">Wingspan</span><span class="v">~340 mm</span></div>
+    <div class="read"><span class="k">Core Ø</span><span class="v">68 mm</span></div>
+    <div class="read"><span class="k">Mass (target)</span><span class="v">~95 g</span></div>
+  </div>
+  <div class="note">*Placeholder dimensions — not yet fixed. Replace with measured values before meshing.</div>
+</div>
+
+<div id="panel">
+  <div class="psec">
+    <div class="plabel">Configuration</div>
+    <div class="configs" id="configs">
+      <button class="cfg on" data-cfg="active"><span class="n">01 · active</span>Fixed-wing</button>
+      <button class="cfg" data-cfg="passive"><span class="n">02 · passive</span>Samara spin</button>
+      <button class="cfg" data-cfg="morph"><span class="n">03 · transition</span>Wing morph</button>
+      <button class="cfg" data-cfg="cutaway"><span class="n">04 · cutaway</span>Decoupled core</button>
+      <button class="cfg full" data-cfg="skin"><span class="n">05 · stack</span>Pyroelectric skin layers</button>
+    </div>
+    <div class="desc-line" id="cfg-desc">Propeller-driven cruise · extended wing · forward glide slope.</div>
+  </div>
+
+  <div class="psec">
+    <div class="plabel">Simulation Parameters</div>
+    <div class="slider">
+      <div class="row"><span class="nm">Wing fold / morph</span><span class="vl" id="v-morph">0%</span></div>
+      <input type="range" id="s-morph" min="0" max="100" value="0" />
+    </div>
+    <div class="slider">
+      <div class="row"><span class="nm">Autorotation rate</span><span class="vl" id="v-rpm">220 rpm</span></div>
+      <input type="range" id="s-rpm" min="0" max="600" value="220" />
+    </div>
+    <div class="slider">
+      <div class="row"><span class="nm">Core counter-rotation</span><span class="vl" id="v-counter">100%</span></div>
+      <input type="range" id="s-counter" min="0" max="120" value="100" />
+    </div>
+    <div class="slider">
+      <div class="row"><span class="nm">Descent rate</span><span class="vl" id="v-descent">1.2 m/s</span></div>
+      <input type="range" id="s-descent" min="0" max="40" value="12" />
+    </div>
+  </div>
+
+  <div class="psec">
+    <div class="plabel">Display</div>
+    <div class="toggles">
+      <button class="tg on" id="t-play">⏸ Animate</button>
+      <button class="tg on" id="t-labels">Labels</button>
+      <button class="tg amber on" id="t-trace">Glide path</button>
+      <button class="tg" id="t-reset">Reset view</button>
+    </div>
+  </div>
+
+  <div class="psec">
+    <button class="btn" id="export"><span>⬇ EXPORT GEOMETRY</span><span class="x">.OBJ</span></button>
+  </div>
+</div>
+
+<div id="hint"><b>drag</b> orbit · <b>scroll</b> zoom · <b>right-drag</b> pan</div>
+
+<script src="sycamore-3d.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  const CFG_DESC = {
+    active:  'Propeller-driven cruise · extended wing · forward glide slope.',
+    passive: 'Wing folded to samara · autorotative descent · pyro + induction harvest.',
+    morph:   'Wing-morphing transition · drive the fold slider 0→100% to sweep poses.',
+    cutaway: 'Z-clipped core · outer shell vs. counter-rotating rotor across ferrofluid bearing.',
+    skin:    'Exploded pyroelectric skin: CMC → film → electrodes → aerogel → airframe.',
+  };
+
+  function onReadout(s) {
+    const names = { active:'Active', passive:'Passive', morph:'Transition', cutaway:'Cutaway', skin:'Skin stack' };
+    $('r-config').textContent = names[s.config];
+    $('r-morph').textContent = s.morph + '%';
+    $('r-rpm').textContent = s.rpm + ' rpm';
+    $('r-counter').textContent = s.counter + '%';
+    $('r-slip').textContent = s.slip + ' rpm';
+    $('r-descent').textContent = s.descent + ' m/s';
+  }
+
+  SycamoreLab.init($('viewport'), onReadout);
+
+  // config buttons
+  document.querySelectorAll('.cfg').forEach((b) => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.cfg').forEach((x) => x.classList.remove('on'));
+      b.classList.add('on');
+      const c = b.dataset.cfg;
+      SycamoreLab.setConfig(c);
+      $('cfg-desc').textContent = CFG_DESC[c];
+      // sync morph slider when preset changes it
+      const presetMorph = { active:0, passive:100, morph:50, cutaway:100, skin:0 }[c];
+      $('s-morph').value = presetMorph;
+      $('v-morph').textContent = presetMorph + '%';
+    });
+  });
+
+  // sliders
+  $('s-morph').addEventListener('input', (e) => {
+    const v = +e.target.value;
+    $('v-morph').textContent = v + '%';
+    SycamoreLab.setMorph(v / 100);
+    // reflect that we are now in transition mode
+    document.querySelectorAll('.cfg').forEach((x) => x.classList.toggle('on', x.dataset.cfg === 'morph'));
+    $('cfg-desc').textContent = CFG_DESC.morph;
+  });
+  $('s-rpm').addEventListener('input', (e) => {
+    $('v-rpm').textContent = e.target.value + ' rpm';
+    SycamoreLab.setRPM(+e.target.value);
+  });
+  $('s-counter').addEventListener('input', (e) => {
+    $('v-counter').textContent = e.target.value + '%';
+    SycamoreLab.setCounter(+e.target.value);
+  });
+  $('s-descent').addEventListener('input', (e) => {
+    const v = (+e.target.value / 10).toFixed(1);
+    $('v-descent').textContent = v + ' m/s';
+    SycamoreLab.setDescent(+v);
+  });
+
+  // toggles
+  $('t-play').addEventListener('click', (e) => {
+    const on = SycamoreLab.togglePlay();
+    e.target.classList.toggle('on', on);
+    e.target.textContent = on ? '⏸ Animate' : '▶ Paused';
+  });
+  $('t-labels').addEventListener('click', (e) => {
+    e.target.classList.toggle('on', SycamoreLab.toggleLabels());
+  });
+  $('t-trace').addEventListener('click', (e) => {
+    e.target.classList.toggle('on', SycamoreLab.toggleTrace());
+  });
+  $('t-reset').addEventListener('click', () => SycamoreLab.resetView());
+  $('export').addEventListener('click', () => SycamoreLab.exportOBJ());
+</script>
+
+</body>
+</html>

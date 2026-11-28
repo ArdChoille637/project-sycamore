@@ -16,6 +16,13 @@ with a NumPy fallback everywhere.
 
 ---
 
+## Presentation & wireframes
+
+- **[Research deck](https://ardchoille637.github.io/project-sycamore/)** — the Project Sycamore bimodal biomimetic wildfire-drone research deck (source: [`docs/index.html`](docs/index.html)).
+- **[3D wireframes viewer](https://ardchoille637.github.io/project-sycamore/wireframes.html)** — interactive airframe wireframes (source: [`docs/wireframes.html`](docs/wireframes.html)).
+
+Both are static pages served from `docs/` via GitHub Pages.
+
 ## What's inside
 
 | Module | What it does |
