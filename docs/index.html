@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Sycamore — PhD Research Deck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script src="deck-stage.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; background: oklch(0.97 0.015 90); overflow: hidden; }
+    deck-stage { display: block; width: 100vw; height: 100vh; }
+    deck-stage > section { width: 100%; height: 100%; }
+
+    /* Slide transition styles */
+    deck-stage > section {
+      transition: opacity 0.35s ease;
+      background: oklch(0.97 0.015 90);
+    }
+
+    /* Print */
+    @media print {
+      body { background: white; }
+    }
+  </style>
+</head>
+<body>
+
+<deck-stage width="1920" height="1080">
+  <section data-label="01 Title" id="s01"></section>
+  <section data-label="02 The Problem" id="s02"></section>
+  <section data-label="03 Natures Solution" id="s03"></section>
+  <section data-label="04 Dual Biomimetic Inspiration" id="s21"></section>
+  <section data-label="05 Platform Overview" id="s04"></section>
+  <section data-label="05 Biomimetic Airframe" id="s05"></section>
+  <section data-label="06 Two Modes" id="s06"></section>
+  <section data-label="07 Decoupled Core" id="s07"></section>
+  <section data-label="08 Energy Triad" id="s08"></section>
+  <section data-label="09 Pyroelectric Theory" id="s09"></section>
+  <section data-label="10 Skin Design" id="s10"></section>
+  <section data-label="12 Material Trade Study" id="s11"></section>
+  <section data-label="13 PSP Materials Precedent" id="s22"></section>
+  <section data-label="14 Regen. Induction" id="s12"></section>
+  <section data-label="13 Laser Beaming" id="s13"></section>
+  <section data-label="14 Power Budget" id="s14"></section>
+  <section data-label="15 Hardened Core" id="s15"></section>
+  <section data-label="16 Sensor and Swarm" id="s16"></section>
+  <section data-label="17 Path to Flight" id="s17"></section>
+  <section data-label="18 Validation Plan" id="s18"></section>
+  <section data-label="19 Risks and Mitigations" id="s19"></section>
+  <section data-label="20 From Vision to Flight" id="s20"></section>
+  <section data-label="21 References" id="s23"></section>
+</deck-stage>
+
+<!-- Load diagram components first -->
+<script type="text/babel" src="sycamore-diagrams.jsx"></script>
+<!-- Then slide components (depends on DC from diagrams) -->
+<script type="text/babel" src="sycamore-slides.jsx"></script>
+<!-- Then tweaks panel -->
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<!-- Main app: render slides + tweaks -->
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "flow": "A",
+  "showFlowLabels": true,
+  "accentColor": "green"
+}/*EDITMODE-END*/;
+
+const FLOW_META = {
+  A: {
+    name: 'Flow A — Problem First',
+    desc: 'Vision narrative: gap → insight → tech → path to flight',
+    color: DC.green,
+  },
+  B: {
+    name: 'Flow B — Technology First',
+    desc: 'Technical deep-dive: architecture → subsystems → context',
+    color: DC.amber,
+  },
+  C: {
+    name: 'Flow C — Evidence First',
+    desc: 'Evidence first: claims → data → risk → realization',
+    color: DC.slate,
+  },
+};
+
+function TweaksApp() {
+  const [visible, setVisible] = useState(false);
+  const [tweaks, setTweaks] = useTweaks(TWEAK_DEFAULTS);
+
+  useEffect(() => {
+    window.addEventListener('message', (e) => {
+      if (e.data?.type === '__activate_edit_mode') setVisible(true);
+      if (e.data?.type === '__deactivate_edit_mode') setVisible(false);
+    });
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+  }, []);
+
+  const handleClose = () => {
+    setVisible(false);
+    window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*');
+  };
+
+  const handleFlow = (flow) => {
+    setTweaks({ flow });
+    applyFlow(flow);
+  };
+
+  if (!visible) return null;
+
+  return (
+    <TweaksPanel title="Tweaks" onClose={handleClose}>
+      <TweakSection title="Presentation Flow">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
+          {Object.entries(FLOW_META).map(([key, meta]) => (
+            <button
+              key={key}
+              onClick={() => handleFlow(key)}
+              style={{
+                background: tweaks.flow === key ? `${meta.color}22` : 'transparent',
+                border: `1px solid ${tweaks.flow === key ? meta.color : DC.border}`,
+                borderRadius: 6,
+                padding: '10px 14px',
+                cursor: 'pointer',
+                textAlign: 'left',
+                color: tweaks.flow === key ? meta.color : DC.muted,
+                transition: 'all 0.2s',
+              }}
+            >
+              <div style={{ fontFamily: 'IBM Plex Mono', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>
+                {meta.name}
+              </div>
+              <div style={{ fontFamily: 'IBM Plex Mono', fontSize: 10, opacity: 0.75, lineHeight: 1.4 }}>
+                {meta.desc}
+              </div>
+            </button>
+          ))}
+        </div>
+      </TweakSection>
+
+      <TweakSection title="Flow A — Order">
+        <div style={{ fontFamily: 'IBM Plex Mono', fontSize: 9, color: DC.muted, lineHeight: 1.7, opacity: 0.8 }}>
+          01 Title → 02 Problem → 03 Nature's Solution<br/>
+          04 Overview → 05 Airframe → 06 Modes<br/>
+          07 Core → 08 Energy Triad → 09 Pyro Theory<br/>
+          10 Skin → 11 Materials → 12 Induction<br/>
+          13 Laser → 14 Budget → 15 Hardening<br/>
+          16 Swarm → 17 Phases → 18 Validation<br/>
+          19 Risks → 20 Next Steps
+        </div>
+      </TweakSection>
+
+      <TweakSection title="Flow B — Order">
+        <div style={{ fontFamily: 'IBM Plex Mono', fontSize: 9, color: DC.muted, lineHeight: 1.7, opacity: 0.8 }}>
+          01 Title → 04 Overview → 05 Airframe<br/>
+          06 Modes → 07 Core → 08 Triad<br/>
+          09–11 Pyro deep-dive → 12 Induction<br/>
+          13 Laser → 14 Budget → 15 Hardening<br/>
+          16 Swarm → 02 Problem → 03 Nature<br/>
+          17 Phases → 18 Validation → 19 Risks → 20
+        </div>
+      </TweakSection>
+
+      <TweakSection title="Flow C — Order">
+        <div style={{ fontFamily: 'IBM Plex Mono', fontSize: 9, color: DC.muted, lineHeight: 1.7, opacity: 0.8 }}>
+          01 Title → 14 Budget (claims first)<br/>
+          09 Pyro Theory → 11 Materials<br/>
+          08 Triad → 10 Skin → 12 Induction<br/>
+          13 Laser → 02 Problem → 03 Nature<br/>
+          04–07 Platform architecture<br/>
+          15–16 Hardening + Swarm<br/>
+          17–20 Phases, validation, risks, funding
+        </div>
+      </TweakSection>
+    </TweaksPanel>
+  );
+}
+
+// Apply a flow by reordering deck-stage children
+function applyFlow(flowKey) {
+  const order = FLOWS[flowKey];
+  const stage = document.querySelector('deck-stage');
+  if (!stage) return;
+
+  // Store current slide index to restore after reorder
+  const currentSlideId = stage.querySelectorAll('section')[stage._index || 0]?.id;
+
+  // Reorder sections
+  order.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) stage.appendChild(el);
+  });
+
+  // Update data-label attributes to match new order
+  const sections = stage.querySelectorAll('section');
+  sections.forEach((sec, i) => {
+    const meta = ALL_SLIDES.find(s => s.id === sec.id);
+    if (meta) {
+      sec.setAttribute('data-label', String(i + 1).padStart(2, '0') + ' ' + meta.label.slice(3));
+    }
+  });
+
+  // Navigate to slide 0 after reorder
+  if (stage.goTo) stage.goTo(0);
+}
+
+// Render each slide's React component into its section
+function renderSlides() {
+  ALL_SLIDES.forEach(({ id, Component }) => {
+    const el = document.getElementById(id);
+    if (el && !el._reactRoot) {
+      el._reactRoot = ReactDOM.createRoot(el);
+      el._reactRoot.render(React.createElement(Component));
+    }
+  });
+}
+
+// Render tweaks app
+function renderTweaks() {
+  const container = document.createElement('div');
+  container.id = 'tweaks-root';
+  container.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9999;';
+  document.body.appendChild(container);
+  ReactDOM.createRoot(container).render(React.createElement(TweaksApp));
+}
+
+// Poll until all Babel-compiled scripts are ready, then render
+function initWhenReady() {
+  if (typeof ALL_SLIDES !== 'undefined' && typeof DC !== 'undefined' && typeof TweaksPanel !== 'undefined') {
+    renderSlides();
+    renderTweaks();
+  } else {
+    setTimeout(initWhenReady, 150);
+  }
+}
+initWhenReady();
+</script>
+
+</body>
+</html>
