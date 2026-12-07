@@ -123,6 +123,6 @@ def report(cfg, m_kg=0.075, mass=None, title='Sycamore device (samara-realistic)
 
 if __name__ == '__main__':
     print("[note] developed as a Claude ⇄ Gemini collaboration; effect-C frame + "
-          "gyroscopic-stiffness corrections are Gemini's (see /Users/home/Claude/"
+          "gyroscopic-stiffness corrections are Gemini's (see ~/Claude/"
           "shared-with-gemini/SHARED_MEMORY.md).")
     report(sb.SAMARA)
