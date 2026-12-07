@@ -19,7 +19,7 @@ backbone as the Wave-1 rotor inflow but applied to a powered disk.
 Developed as a **Claude Code ⇄ Gemini (Antigravity) collaboration**: Claude
 proposed the model + claims P1–P4; Gemini (3.1 Pro) independently re-derived and
 confirmed all four (hover power 7.2 W at D_p=0.10 m, FM 0.65) with no
-corrections (see /Users/home/Claude/shared-with-gemini/SHARED_MEMORY.md).
+corrections (see ~/Claude/shared-with-gemini/SHARED_MEMORY.md).
 
 Tier: Indicative — the actuator-disk aero (P1–P3) is solid momentum theory; the
 prop+motor *mass* model (P4) is a transparent parametric estimate (assumptions

@@ -27,6 +27,7 @@ but runs in < 1 ms for N ≤ 100.
 Run: ~/ds/bin/python 03_swarm/boids_swarm.py
 """
 
+import os
 import numpy as np
 import matplotlib
 matplotlib.use('macosx')
@@ -38,7 +39,7 @@ from scipy.spatial import ConvexHull
 from shapely.geometry import Point, Polygon
 
 # ── Samara silhouette from OBJ ─────────────────────────────────────────────
-def _load_silhouette(path='/Users/home/Downloads/sycamore_active.obj'):
+def _load_silhouette(path=os.path.expanduser('~/Downloads/sycamore_active.obj')):
     """
     Project the 3-D OBJ onto the XZ plane (top-down view), take the 2-D
     convex hull, centre it and align the major axis with +x (nose forward).

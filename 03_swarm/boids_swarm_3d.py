@@ -29,7 +29,7 @@ import swarm_core as sc
 from swarm_core import (N_DRONES, FIRE_A, FIRE_B, ALT_NOM, V_MAX,
                         R_PERC, R_SEP, DT, T_MAX, N_STEPS)
 
-OBJ_PATH    = '/Users/home/Downloads/sycamore_active.obj'
+OBJ_PATH    = os.path.expanduser('~/Downloads/sycamore_active.obj')
 SPEED_X     = 4                  # sim steps advanced per rendered frame
 DRONE_SCALE = 90.0               # visual disc diameter [m]
 R_LINK_VIS  = 140.0              # only draw comm links shorter than this (mesh clarity)
