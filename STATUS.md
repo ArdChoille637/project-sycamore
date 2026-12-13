@@ -1,6 +1,7 @@
 # Project Sycamore — status & resume point
 
-**Last updated:** 2026-07-20 · **Phase:** 1 (single-vehicle aero) *complete*; swarm layer *begun*
+**Last updated:** 2026-12-13 · **Phase:** 1 (single-vehicle aero) *complete*; swarm passive half
+*done*; CAD airframe scaffold and research deck *shipped*; Unreal renders *in research (unmerged)*
 
 This file is the "where we are / what's next" entry point. Read it first when resuming.
 
@@ -8,13 +9,18 @@ This file is the "where we are / what's next" entry point. Read it first when re
 
 ## TL;DR
 
-Phase-1 of the samara airframe model is **done, adversarially reviewed, and merged**. The **swarm
-layer has begun**: passive-autorotation dispersal + coverage, with live and headless rendering, is
-merged (PR #17). The old "one open decision" (which wing geometry) turned out to be **largely
-resolved** — the Rossby "infeasibility" was a units artifact; keep the baseline (see below).
+Phase-1 of the samara airframe model is **done, adversarially reviewed, and merged**. Since the last
+update (2026-07-20) the two "ready" engineering tasks shipped (PR #18), the dispersal model gained a
+spatially-varying wind field (PR #20), the research deck and 3-D wireframes went up on GitHub Pages
+(PR #21), and the **parametric CAD airframe** landed as `04_cad/` (PR #22).
 
-The PR queue is **empty**. Nothing is half-finished. Two small, ready engineering tasks and one
-partly-blocked research thread remain (see [Next tasks](#next-tasks)).
+**Geometry:** keep the `SAMARA` baseline. The "baseline infeasible" flag is a units artifact (see
+[The geometry decision](#the-geometry-decision)), **but the code has not been patched yet**:
+`samara_bem.py` and `samara_optimize.py` still gate on `R/c̄` and still print/flag the baseline as
+outside the window. That patch waits on the citation pin.
+
+The PR queue is **empty**. Two branches with Unreal work are pushed but have **no PR**
+(see [Unmerged work](#unmerged-work)).
 
 ---
 
@@ -24,22 +30,23 @@ partly-blocked research thread remain (see [Next tasks](#next-tasks)).
 
 | Module | Role | Headline result |
 |---|---|---|
-| `samara_bem.py` | BEM autorotation solver (the equilibrium **hub**) | `SAMARA`: **V_d = 2.90 m/s, 650 RPM** |
+| `samara_bem.py` | BEM autorotation solver (the equilibrium **hub**) | `SAMARA`: **V_d = 2.90 m/s, 650 RPM** (re-run 2026-12-13) |
 | `samara_mass.py` | CG-referenced mass/inertia, pendulum stability | I_spin 6.08e-4, I_t 6.85e-4 kg·m² |
-| `samara_transient.py` | 2-DOF active→passive transition | stable attractor; nominal cut ≈3 s / 8 m |
+| `samara_transient.py` | 2-DOF active→passive transition | stable attractor; nominal cut ≈3 s / 8 m; IC now from `samara_prop.hover_cut_ic` (#18) |
 | `samara_optimize.py` | wing-geometry optimisation over the Rossby band | optimum Ro 3.03 (superseded — see below) |
-| `samara_1rev.py` | single-wing 1/rev dynamics (sensor/core spec) | 32 g vibration unbalanced; axis-tilt ≈24° |
+| `samara_1rev.py` | single-wing 1/rev dynamics (sensor/core spec) | 32 g vibration unbalanced; spin-axis tilt ≈24° (`axis_tilt_*`, renamed in #18) |
 | `samara_prop.py` | powered-mode actuator-disk prop aero | hover **7.2 W** @ 10 cm |
 
 Every downstream module solves the **same** `SAMARA` config at the **same** reproduced equilibrium
-(V_d=2.897, 650 RPM); per-element thrust/torque is a single shared kernel.
+(V_d=2.897, 650 RPM); per-element thrust/torque is a single shared kernel. Blade flap coning is
+`Config.blade_coning_deg`; the gyroscopic spin-axis tilt in `samara_1rev` is `axis_tilt` (#18).
 
 ### `03_swarm/` — swarm layer
 
 | Module | Role | Notes |
 |---|---|---|
-| `dispersal.py` | **passive-autorotation dispersal + coverage** (PR #17) | imports the *Validated* V_d live; fire-AREA coverage; live + headless rendering |
-| `boids_swarm_3d.py` | powered-patrol 3D boids renderer | generic boids (placeholder cruise speed); OBJ-silhouette fallback added |
+| `dispersal.py` | **passive-autorotation dispersal + coverage** (PR #17) | imports the *Validated* V_d live; fire-AREA coverage; resolved (spatially-varying) wind field (#20); live + headless rendering |
+| `boids_swarm_3d.py` | powered-patrol 3D boids renderer | generic boids (placeholder cruise speed); OBJ-silhouette fallback |
 | `fire_swarm.py` | coupled fire↔swarm patrol | reuses boids; Rothermel front as live perimeter |
 | `swarm_core.py` | backend-free boids physics (NumPy + MLX) | patrol model — no samara physics yet |
 
@@ -47,40 +54,89 @@ Every downstream module solves the **same** `SAMARA` config at the **same** repr
 autorotates down at the Validated V_d while drifting on wind; **a passive cloud seeds an *area*, it
 can't ring a perimeter** (so the metric is fire-area coverage), and **drift = wind·H/V_d is bounded**,
 so release altitude is the dominant design lever. Run modes: `--live` (native window), `--gif`/`--mp4`
-(headless export), default static PNG, `--validate` (5/5 self-checks). The other two renderers model
-the *powered patrol* and still use a placeholder cruise speed (no samara physics) — a future step-up.
+(headless export), default static PNG, `--validate` (self-checks). It accepts a resolved wind field or
+a caller-supplied uniform one (#20). The other two renderers model the *powered patrol* and still use a
+placeholder cruise speed (no samara physics).
+
+### `04_cad/` — parametric airframe (PR #22, env `~/sycamore-cad-env/bin/python`)
+
+| Module | Role | Notes |
+|---|---|---|
+| `samara_wireframe.py` | geometry-as-code for blade / root / boss / pod / core; STL export; mesh-vs-mass cross-check | reads `samara_bem.SAMARA` as the single source of geometry; changes no solver |
+| `make_viewer.py` | self-contained three.js viewer → `04_cad/output/viewer_baseline.html` | per-part toggles, wireframe, key numbers |
+| `render_sim.py` | animated autorotation render at the solved V_d / Ω* | spin slowed for visibility; CG-offset wobble *not* rendered |
+
+Cross-check (re-run 2026-12-13): blade mesh volume within 0.06% of analytic; radial gyration within
+0.15% of the `samara_mass` line model. `[Indicative]` with PLA at 1240 kg/m³ the blade is 29.0 g
+against a 33.75 g wing budget, but the placeholder **pod (16.7 g vs 15.0 g) and core (26.1 g vs
+22.5 g) envelopes are over budget**. These are placeholder envelopes, not designs.
+
+### `05_cfd/` — Lattice-Boltzmann CFD
+
+2-D D2Q9 and 3-D D3Q19 LBM cores (MLX), validations (Ghia cavity, Taylor-Green, solid-body rotation),
+rotating-frame rotor, buoyant plume, and `cfd_spotcheck.py` (PR #12: an honest *early-time,
+directional* LEV probe of optimum vs baseline, **not** a validation). `openfoam_parallels.sh` sets up
+OpenFOAM + SU2 in a Linux VM for the resolved-Re follow-up; no OpenFOAM case is committed yet.
+
+### `docs/` — research deck + wireframes (PR #21)
+
+Static pages on GitHub Pages: the [research deck](https://ardchoille637.github.io/project-sycamore/)
+(`docs/index.html`) and the [3-D wireframes viewer](https://ardchoille637.github.io/project-sycamore/wireframes.html)
+(`docs/wireframes.html`).
 
 ### Merged PRs
 - **#8–#11** — Phase-1 waves 0–3: well-posed BEM → validated LEV aero → mass/stability/transition → geometry optimisation
 - **#12** — CFD spot-check of the geometry optimum (honest qualitative LEV probe)
 - **#13** — single-wing 1/rev dynamics  *(Claude⇄Gemini)* · **#14** — powered-mode prop aero  *(Claude⇄Gemini)*
-- **#15** — joint review fixes  · **#16** — this STATUS doc
+- **#15** — joint review fixes  · **#16** — first STATUS doc
 - **#17** — swarm-scale dispersal + live rendering *(adversarial review: 9 findings fixed; Codex P2: nested sweep fixed)*
+- **#18** (2026-07-20) — prop hover point wired into the transition IC; coning terminology split *(Codex P2: hover-cut density uses `cfg.rho`)*
+- **#19** (2026-07-21) — backend hygiene: lazy matplotlib in `samara_transient` / `samara_optimize`
+- **#20** (2026-07-21) — resolved wind field in `dispersal.py` *(Codex P2: honour a caller-supplied uniform field)*
+- **#21** (2026-11-28) — research deck + 3-D wireframes under `docs/`
+- **#23** (2026-12-07) — machine-specific paths removed
+- **#22** (2026-12-12) — `04_cad` parametric baseline airframe, 3-D viewer, autorotation render
 
 ---
 
-## The geometry decision — (now largely resolved)
+## Unmerged work
 
-**Conclusion: keep the `Ro ≈ 5.45` baseline.** `[Validated reasoning]`
+Pushed branches with **no PR yet** (decide: open a PR, or park):
 
-STATUS previously framed this as an open choice between the baseline and the optimizer's `Ro ≈ 3.03`
-wider-chord geometry, to be settled by CFD. A later cross-check (Claude Code, 2026-07-01, reproduced
-two independent ways — recorded in `shared-with-claude-team/SHARED_MEMORY.md`) showed the "baseline
-infeasible" flag was a **units artifact**:
+- `docs/unreal-research` — `UNREAL-PLAN.md` (2026-12-04): use Unreal as renderer/viewer only, keep the
+  physics in Python; don't re-implement aero in Chaos.
+- `feature/unreal-exporters` — `06_unreal/` (2026-12-05): airframe OBJ exporter (right-handed, bounds
+  check) and dispersal-trajectory exporter. Builds on the plan branch.
+
+---
+
+## The geometry decision
+
+**Conclusion: keep the `SAMARA` baseline.** `[Validated reasoning]` · **Code patch: pending.**
+
+STATUS once framed this as an open choice between the baseline and the optimizer's wider-chord
+`Ro ≈ 3.03` geometry, to be settled by CFD. A later cross-check (Claude Code, 2026-07-01, reproduced
+two independent ways — recorded in `~/Claude/shared-with-claude-team/SHARED_MEMORY.md`, outside this
+repo) showed the "baseline infeasible" flag is a **units artifact**:
 
 - `samara_bem.py` computes `Ro = R/c̄` (tip-radius / mean-chord = single-wing **aspect ratio** ≈ 5.45)
-  but gated it against a threshold defined on `R_g/c̄` (**radius of gyration**).
-- On the correct `R_g/c̄` convention: baseline **3.07** (inside the stable-LEV window, *more central than
-  the validated real samara at 2.39*), optimum 1.71. So the baseline is on the same footing as the
-  validated Sycamore A — the infeasibility dissolves.
+  and `samara_optimize.py` gates `R/c̄ ∈ [3, 4]`, but the stable-LEV threshold is defined on `R_g/c̄`
+  (**radius of gyration** of the wing area about the spin axis).
+- On `R_g/c̄`: baseline **3.07** (inside the stable-LEV window, *more central than the validated
+  Sycamore A at 2.39*), optimum **1.71**. Re-derived 2026-12-13 from the `Config` planforms
+  (linear taper, hub cutout included).
 
 The optimizer's `Ro 3.03` optimum remains **documented but superseded** (not adopted, not erased).
 
-**What is still genuinely open** (not a geometry choice):
+**What the code still says** (until patched): `samara_bem.py` prints `Rossby R/c̄ = 5.5`, its comment
+at the `SAMARA` definition calls the baseline outside the band, and `samara_optimize.py` reports the
+baseline as `feasible=False`. Read those outputs through the conclusion above.
+
+**Still genuinely open:**
 - `[open]` **Threshold citation pin** — the code cites *Science* 324:1438 for the `Ro ≲ 3–4` gate, but
   that paper lacks the definition; the real source is *J. Exp. Biol.* 212:2705 (not on disk). Needs a
-  holdable primary source before patching `samara_bem.py`'s `Ro_gyration`/citation/comments. *(This is
-  the `@science` hand-off in the team file — user-relayed.)*
+  holdable primary source before patching `samara_bem.py` (`Ro_gyration`, citation, comments) and
+  `samara_optimize.py` (gate convention).
 - `[Indicative]` **Reynolds residual** — outer-span LEV bursting at device Re ≈ 43–57k. The resolved-Re
   CFD / spin-rig (`HANDOFF-cfd-spotcheck.md`, uncommitted) is a **Reynolds confirmation**, *not* a
   geometry tiebreaker. It's the honest SBIR Phase-1→2 item.
@@ -89,25 +145,13 @@ The optimizer's `Ro 3.03` optimum remains **documented but superseded** (not ado
 
 ## Next tasks
 
-**Ready to execute now (small, low-risk, both scoped against the code):**
-
-1. **Wire the prop hover point into `samara_transient`'s IC** — model the active→passive hand-off
-   end-to-end instead of asserting it. Add `hover_cut_ic(cfg, m_kg)` to `samara_prop.py` returning
-   `{Vz0=0.0, Om0=Ω*}` (hover holds altitude → V_z0=0; the samara is already spinning → Ω0=Ω*, **not**
-   the prop throughflow v_i and **not** ~0); import it into `samara_transient.py` and replace the
-   hard-coded nominal IC (`:156`). Result is numerically identical (Vz0=0, Om0=Om_eq already), so it's
-   a provenance/wiring change — nominal transition must still reproduce ≈3 s / 8 m. No circular import.
-
-2. **Coning terminology rename** — disambiguate the two DOF that share the name. `samara_bem.Config
-   .coning_deg` (blade flap, an *active* physics input at `:133`) → `blade_coning_deg`; `samara_1rev`'s
-   `beta`/`beta_deg`/`coning_saturated` (gyroscopic spin-axis tilt) → `axis_tilt`/`axis_tilt_deg`/
-   `axis_tilt_saturated`. Rename-only, default 10.0 unchanged → **byte-identical results**. No external
-   caller passes `coning_deg` (both `Config(...)` sites use the default). Validate by diffing stdout.
-
-**Research thread (partly blocked / external):**
-
-3. **Geometry citation pin** *(`@science`, user-relayed)* then patch `samara_bem.py`, and the
-   **resolved-Re CFD / spin-rig** (Reynolds confirmation). See the geometry section above.
+1. **Geometry citation pin, then the code patch** *(`@science`, user-relayed)*. Once *J. Exp. Biol.*
+   212:2705 is in hand: add `R_g/c̄` to `samara_bem.py`, fix the citation and the `SAMARA` comment,
+   move `samara_optimize.py` onto the same convention, and drop the README caveat.
+2. **Unreal branches** — open PRs for `docs/unreal-research` and `feature/unreal-exporters`, or park them.
+3. **Resolved-Re CFD / spin-rig** — Reynolds confirmation (`openfoam_parallels.sh` is the setup path).
+4. **CAD envelopes** — the pod and core placeholders exceed their mass budgets; size them for real
+   before the airframe is used for anything beyond visuals.
 
 **Larger future step-up:** give the *powered-patrol* swarm (`boids_swarm_3d`/`fire_swarm`/`swarm_core`)
 real samara physics (energy/endurance budget from the 7.2 W hover, autorotation as an actual mode)
@@ -118,18 +162,20 @@ instead of the placeholder cruise speed — the powered half of the bi-modal sto
 
 ## Working setup
 
-- **Python env:** `~/ds/bin/python` (uv venv). ⚠️ `~/ds` was deleted and **rebuilt 2026-07-20**
-  (`uv venv ~/ds --python 3.12` + numpy/scipy/matplotlib/mlx/contourpy); heavy ML/anim packages are
-  *not* reinstalled — add with `uv pip install` if needed. Rebuild it if `~/ds/bin/python` is missing.
-- **Run a module:** `cd 01_aero && ~/ds/bin/python samara_bem.py` (figures → `output/`, now gitignored).
+- **Python env:** `~/ds/bin/python` (uv venv; `uv venv ~/ds --python 3.12` + numpy/scipy/matplotlib/
+  mlx/contourpy). Heavy ML/anim packages are *not* installed — add with `uv pip install` if needed.
+  Rebuild it if `~/ds/bin/python` is missing.
+- **CAD env:** `~/sycamore-cad-env/bin/python` for `04_cad/` (outputs → `04_cad/output/`).
+- **Run a module:** `cd 01_aero && ~/ds/bin/python samara_bem.py` (figures → `output/`, gitignored).
 - **Live rendering:** `~/ds/bin/python 03_swarm/dispersal.py --live` (native window); headless anywhere
   via `MPLBACKEND=Agg` or the `--gif`/`--mp4` flags.
-- **Claude ⇄ Gemini:** shared workspace `shared-with-gemini/SHARED_MEMORY.md`. **Claude Team** (Code ⇄
-  Science ⇄ Design): `shared-with-claude-team/SHARED_MEMORY.md` (holds the geometry/`@science` thread).
+- **Claude ⇄ Gemini:** shared workspace `~/Claude/shared-with-gemini/SHARED_MEMORY.md`. **Claude Team**
+  (Code ⇄ Science ⇄ Design): `~/Claude/shared-with-claude-team/SHARED_MEMORY.md` (holds the
+  geometry/`@science` thread). Both live outside this repo.
 
 ---
 
 *Status convention: every result is tagged **Validated** (checked against an external anchor or
 independently reproduced) or **Indicative** (order-of-magnitude; dependencies/criteria are the
-deliverable). Phase-1 aero is Validated against Sycamore A; the 1/rev, prop, dispersal-coverage, and
-optimum magnitudes are Indicative.*
+deliverable). Phase-1 aero is Validated against Sycamore A; the 1/rev, prop, dispersal-coverage, CAD
+mass, and optimum magnitudes are Indicative.*
