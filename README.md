@@ -5,6 +5,10 @@ Simulation suite for an undergraduate research project (Eastern Kentucky Univers
 autorotating maple/sycamore *samara*, operating in two modes (powered flight + passive autorotation
 descent) for wildfire detection and suppression.
 
+Project Sycamore is named for Sycamore Park, where the idea for the project began. The park's
+maples provided the samara-flight inspiration; the project name honors the place, while the
+biomimetic flight model is based on maple samaras.
+
 The code models the system end to end: single-vehicle **autorotation aerodynamics**, **wildfire
 spread** over real landscapes, a **3-D swarm** that patrols and tracks a live fire, and the
 **coupling** between them — accelerated on Apple-Silicon GPUs via [MLX](https://github.com/ml-explore/mlx),
