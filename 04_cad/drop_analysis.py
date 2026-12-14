@@ -164,7 +164,11 @@ def model_hybrid(row, meas):
         t_max *= 2
         tr = pk.drop_trajectory(cfg, m, I, Om0=Om0, t_max=t_max)
     if not np.isfinite(tr["Vd"]):
-        raise ValueError(f"the model finds no autorotation for {row['design']} at {meas['m_g']:.1f} g")
+        raise ValueError(f"the model finds no autorotation for {row['design']} at {meas['m_g']:.1f} g "
+                         "(drop analysis covers the spinning detents only: not nymph:feather or "
+                         "tymbal/tegmen:stow)")
+    if tr["h"][-1] < meas["h"][-1]:
+        raise ValueError("the model trajectory does not reach the lowest marker")
     t_pred = np.interp(meas["h"], tr["h"], tr["t"])
     seg_pred = np.diff(meas["h"]) / np.diff(t_pred)
     rpm_at = (np.interp(meas["t_spin"], tr["t"], tr["Om"]) * 60 / (2 * np.pi)

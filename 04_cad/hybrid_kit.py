@@ -995,6 +995,9 @@ def drop_model(design, blade_g=None, body_g=None, total_g=None, rho=None):
     cp, built = _BUILT[name]
     if mode not in cp.detents:
         raise ValueError(f"{name} has no detent {mode!r} (one of {', '.join(cp.detents)})")
+    if mode in ("stow", "feather"):
+        raise ValueError(f"{design}: a non-spinning detent; drop analysis compares autorotation "
+                         "only (use a spinning detent: spin, fast or steep)")
     ms = dict(part_masses(built))
     spar = built["pinfo"]["spar_len"] * SPAR_G_PER_MM
     if blade_g and np.isfinite(blade_g):

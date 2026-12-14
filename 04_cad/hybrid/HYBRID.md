@@ -130,7 +130,9 @@ Use the same protocol as the half-scale kit:
 `drop_analysis.py` now accepts the full-size prototypes:
 
 * `design`: `nymph`, `tymbal` or `tegmen`, optionally with a detent (`tymbal:steep`,
-  `nymph:fast`; default `spin`).
+  `nymph:fast`; default `spin`). Only the spinning detents can be
+  analysed: `nymph:feather` and `:stow` do not autorotate, and the script skips them
+  with a message.
 * `scale`: 1.
 * `blade_g`: one wing as flown (panel + spar + fitting + pin), or one value per wing
   separated by `;`.
