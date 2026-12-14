@@ -11,7 +11,8 @@ gives it an actual aero model, and answers the design questions it implies:
     nose-prop diameter D_p (the disk-loading trade);
   - what active-mode operating point sets the transition initial condition;
   - whether the prop+motor mass fits under the Wave-2 nose-prop weight bound
-    (f_prop ≲ 0.28 ⇒ ≲ 21 g of the 75 g budget).
+    (f_prop ≲ 0.49 ⇒ ≲ 37 g of the 75 g budget, with the wing coned at 10°;
+    it was 0.28 ⇒ 21 g before samara_mass modelled the coned wing).
 
 Model: actuator-disk / momentum theory (Glauert), the same induced-velocity
 backbone as the Wave-1 rotor inflow but applied to a powered disk.
@@ -87,7 +88,7 @@ def prop_motor_mass_g(D_p, P_real):
     return m_prop + m_motor
 
 
-def sweep(m_kg=0.075, FM=0.65, f_prop_max=0.28,
+def sweep(m_kg=0.075, FM=0.65, f_prop_max=0.49,
           diameters=(0.06, 0.08, 0.10, 0.12, 0.15)):
     """Hover power + disk loading + est. prop-group mass vs prop diameter."""
     W = m_kg * G
@@ -102,7 +103,7 @@ def sweep(m_kg=0.075, FM=0.65, f_prop_max=0.28,
     return rows, m_budget_g, W
 
 
-def report(m_kg=0.075, D_p=0.10, FM=0.65, f_prop_max=0.28):
+def report(m_kg=0.075, D_p=0.10, FM=0.65, f_prop_max=0.49):
     W = m_kg * G
     h = hover_disk(W, D_p, FM)
     c = climb_disk(W, 1.0, D_p, FM)               # 1 m/s climb
