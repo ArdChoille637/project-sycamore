@@ -65,6 +65,12 @@ placeholder cruise speed (no samara physics).
 | `samara_wireframe.py` | geometry-as-code for blade / root / boss / pod / core; STL export; mesh-vs-mass cross-check | reads `samara_bem.SAMARA` as the single source of geometry; changes no solver |
 | `make_viewer.py` | self-contained three.js viewer → `04_cad/output/viewer_baseline.html` | per-part toggles, wireframe, key numbers |
 | `render_sim.py` | animated autorotation render at the solved V_d / Ω* | spin slowed for visibility; CG-offset wobble *not* rendered |
+| `print_kit.py` | half-scale printable drop-test kit: blades print flat, hubs (1–4 sockets) hold the 10° cone and −2.6° pitch → `04_cad/print/` (STL + two ready-to-slice Bambu A1 3MF plates) | STL in mm, watertight-checked; PLA mass estimates and predicted V_d / RPM / release transient per design (2026-12-14) |
+| `drop_analysis.py` | drop-test log → measured vs model at the weighed mass, measured wing σ, full-size projection | protocol `04_cad/print/DROP_TEST.md`; `--selftest`; also takes the full-size hybrids (`tymbal`, `tymbal:steep`, …) |
+| `hybrid_kit.py` | full-size cicada × samara hybrid prototypes with thick hollow wings and a mode mechanism: **nymph** (1 wing, pitch switch spin/fast/feather), **tymbal** (2 wings, cone hinge spin 10°/steep 35°/stow 90°), **tegmen** (4 wings, same hinge) → `04_cad/hybrid/` (STL, A1 3MF plates, renders, `HYBRID.md`, generated `HYBRID_KIT.md`) | parts watertight, collision-checked at every detent, checked for unsupported overhang; BEM / coned pendulum / transients per detent. As PLA 136–309 g and V_d 3.6–3.8 m/s; LW-PLA skins bring V_d to 2.8–3.0 (2026-12-14) |
+
+All STL exports are millimetres (before 2026-12-14 `samara_wireframe` wrote metres), and the
+wireframe preview now draws the coned blade.
 
 Cross-check (re-run 2026-12-13): blade mesh volume within 0.06% of analytic; radial gyration within
 0.15% of the `samara_mass` line model. `[Indicative]` with PLA at 1240 kg/m³ the blade is 29.0 g
