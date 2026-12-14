@@ -181,8 +181,23 @@ def solid_props(V, F, rho):
 
 
 # ── assemble the airframe from a samara_bem Config ─────────────────────────
-def build_airframe(cfg):
-    """Return dict of named (V, F) solids for the given Config (baseline or optimum)."""
+def cone(VF, coning_deg):
+    """Tilt a blade solid up by the cone angle β about the hub's chordwise (Y)
+    axis through the origin: x' = x·cosβ − z·sinβ, z' = x·sinβ + z·cosβ. Same
+    geometry samara_mass uses for the coned wing (station r → (r·cosβ, r·sinβ))."""
+    V, F = VF
+    b = np.deg2rad(coning_deg)
+    x, z = V[:, 0].copy(), V[:, 2].copy()
+    V = V.copy()
+    V[:, 0] = x * np.cos(b) - z * np.sin(b)
+    V[:, 2] = x * np.sin(b) + z * np.cos(b)
+    return V, F
+
+
+def build_airframe(cfg, coning_deg=0.0):
+    """Return dict of named (V, F) solids for the given Config (baseline or optimum).
+    coning_deg tilts the blade and root up by β about the hub (0 = flat part, as
+    printed for a hinged/flexing blade; cfg.blade_coning_deg for a built-in cone)."""
     R, r_hub = cfg.R, cfg.hub_frac * cfg.R
     r = np.linspace(r_hub, R, N_SPAN)
     t = (r - r_hub) / (R - r_hub)
@@ -194,12 +209,12 @@ def build_airframe(cfg):
     root = loft(r_root, np.full(4, cfg.c_root), np.full(4, np.deg2rad(cfg.theta_root_deg)))
 
     return dict(
-        blade=loft(r, c, th),
-        root=root,
+        blade=cone(loft(r, c, th), coning_deg),
+        root=cone(root, coning_deg),
         boss=cylinder(BOSS_R, -BOSS_H / 2, BOSS_H / 2),
         pod=cylinder(POD_R, sm.MassModel(cfg).z_prop - POD_H / 2, sm.MassModel(cfg).z_prop + POD_H / 2),
         core=cylinder(CORE_R, -sm.MassModel(cfg).z_core - CORE_H / 2, -sm.MassModel(cfg).z_core + CORE_H / 2),
-        _grid=dict(r=r, c=c, th=th, r_hub=r_hub),
+        _grid=dict(r=r, c=c, th=th, r_hub=r_hub, coning_deg=coning_deg),
     )
 
 
@@ -238,10 +253,18 @@ def cross_check(cfg, parts):
     dm_line = mm.m_wing * (g["c"] * np.gradient(r_line)) / np.sum(g["c"] * np.gradient(r_line))
     # normalise both to unit mass so only the spanwise distribution is compared
     kr2_line = np.sum(dm_line * r_line ** 2) / np.sum(dm_line)
-    kr2_mesh = p["M"][0, 0] / p["mass"] if p["mass"] > 0 else np.nan
+    # along-blade coordinate s = x·cosβ + z·sinβ (the line model's r), so a coned
+    # blade compares like with like
+    b = np.deg2rad(g.get("coning_deg", 0.0)); cb, sbt = np.cos(b), np.sin(b)
+    M = p["M"]
+    M_ss = cb * cb * M[0, 0] + 2 * cb * sbt * M[0, 2] + sbt * sbt * M[2, 2]
+    kr2_mesh = M_ss / p["mass"] if p["mass"] > 0 else np.nan
     kr2_err = abs(kr2_mesh - kr2_line) / kr2_line
     rcg_line = np.sum(dm_line * r_line) / np.sum(dm_line)
-    rcg_mesh = p["cen"][0]
+    rcg_mesh = p["cen"][0] * cb + p["cen"][2] * sbt
+    # coned CG height: mesh centroid z vs line model Σdm·r·sinβ (samara_mass coned wing)
+    zcg_line = np.sum(dm_line * r_line * sbt) / np.sum(dm_line)
+    zcg_mesh = p["cen"][2]
     # chord-wise second moment — the term the 1-D line model omits by construction
     ky2 = p["M"][1, 1] / p["mass"]
 
@@ -249,7 +272,7 @@ def cross_check(cfg, parts):
     return dict(
         closed=closed, vol_mesh=p["vol"], vol_analytic=V_analytic, vol_err=vol_err,
         m_blade=masses["blade"], m_budget_wing=mm.m_wing,
-        r_cg_mesh=rcg_mesh, r_cg_line=rcg_line,
+        r_cg_mesh=rcg_mesh, r_cg_line=rcg_line, z_cg_mesh=zcg_mesh, z_cg_line=zcg_line,
         kr2_mesh=kr2_mesh, kr2_line=kr2_line, kr2_err=kr2_err,
         ky2_chordwise=ky2,
         masses=masses,
@@ -347,6 +370,23 @@ def main():
                  "core": f"core budget {cc['budget']['core']*1e3:.1f} g"}.get(k, "")
         print(f"  {k:6s} {v*1e3:7.2f} g   {extra}")
     print(f"STL → {stl_dir}")
+
+    # built-in cone variant (the "fixed cone" design): the printed part carries β.
+    # A hinged / flexing blade prints flat (the baseline STL above) and finds its
+    # own β in flight — see 01_aero/samara_coning.py.
+    beta = cfg.blade_coning_deg
+    tagc = f"cone{beta:.0f}"
+    pc = build_airframe(cfg, coning_deg=beta)
+    ccc = cross_check(cfg, pc)
+    for name in ("blade", "root"):
+        V, F = pc[name]
+        write_binary_stl(stl_dir / f"sycamore_{tagc}_{name}.stl", V, F, name=f"{tagc}-{name}")
+    make_figures(cfg, pc, tagc)
+    ok = ccc["pass_closed"] and ccc["pass_vol"] and ccc["pass_kr2"] and \
+        abs(ccc["z_cg_mesh"] - ccc["z_cg_line"]) < 0.02 * max(abs(ccc["z_cg_line"]), 1e-9)
+    print(f"\n== built-in {beta:.0f}° cone (blade + root STL: sycamore_{tagc}_*.stl) ==")
+    print(f"blade CG height mesh {ccc['z_cg_mesh']*100:.2f} cm vs coned line model "
+          f"{ccc['z_cg_line']*100:.2f} cm; k_r² err {ccc['kr2_err']*100:.2f}%  → {'PASS' if ok else 'FAIL'}")
 
 
 if __name__ == "__main__":

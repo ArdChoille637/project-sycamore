@@ -40,7 +40,7 @@ Metrics per design
             itself is still a soft, citation-pending value, so it is REPORTED, not
             gated), max c/r (strip-theory slenderness: chord vs local radius)
             (flagged above 1.5× the baseline's own 1.78)
-  stability pendulum z_cg, spin-axis principal ordering (rigid-body), dQ/dΩ,
+  stability pendulum margin (thrust-centre height z_T − z_cg, coned wing), spin-axis principal ordering (rigid-body), dQ/dΩ,
             2×2 Jacobian eigenvalues of (V_z, Ω) at equilibrium, settle time and
             altitude lost after an engine cut from hover (V_z0 = 0, Ω0 = Ω*)
   1/rev     hub orbit acceleration Ω²·r_cg (zero for a balanced n ≥ 2 rotor)
@@ -119,7 +119,7 @@ def all_up_mass(cfg, payload=PAYLOAD0, mode='coupled'):
 # ── n-blade mass properties (generalises samara_mass to a hub with n wings) ─
 def mass_props(cfg, m_total, payload=PAYLOAD0, mode='coupled'):
     """Point-mass cloud: n identical wings (mass ∝ chord along each blade line,
-    evenly spaced in azimuth, in the rotor plane), prop above / core below /
+    evenly spaced in azimuth, coned at blade_coning_deg like samara_mass), prop above / core below /
     structure in-plane on the spin axis. Payload parts keep the baseline ratios.
     Returns CG, I_spin about the vertical CG axis, principal ordering."""
     m_wing_tot = m_total - payload if mode == 'coupled' else M_WING0
@@ -127,12 +127,14 @@ def mass_props(cfg, m_total, payload=PAYLOAD0, mode='coupled'):
     fp, fc, fs = M_PROP0 / PAYLOAD0, M_CORE0 / PAYLOAD0, M_STRUCT0 / PAYLOAD0
     r, c, _ = cfg.grid()
     dr = r[1] - r[0]
+    beta = np.deg2rad(cfg.blade_coning_deg)
     dm1 = (m_wing_tot / cfg.n_blades) * (c * dr) / np.sum(c * dr)
     xs, ys, zs, ms = [], [], [], []
     for k in range(cfg.n_blades):
         a = 2 * np.pi * k / cfg.n_blades
-        xs.append(r * np.cos(a)); ys.append(r * np.sin(a))
-        zs.append(np.zeros_like(r)); ms.append(dm1)
+        rr = r * np.cos(beta)                      # coned blade: radius r·cosβ,
+        xs.append(rr * np.cos(a)); ys.append(rr * np.sin(a))
+        zs.append(r * np.sin(beta)); ms.append(dm1)  # height r·sinβ (as samara_mass)
     xs.append([0, 0, 0]); ys.append([0, 0, 0]); zs.append([Z_PROP, -Z_CORE, 0.0])
     ms.append([fp * pay, fc * pay, fs * pay])
     x, y, z, m = (np.concatenate([np.asarray(v, float) for v in q]) for q in (xs, ys, zs, ms))
@@ -182,8 +184,11 @@ def evaluate(job):
     Vd, Om, info = sb.solve(cfg, m, return_info=True)
     mp = mass_props(cfg, m, payload, mode)
     row.update(r_cg_cm=mp['r_cg'] * 100, z_cg_cm=mp['z_cg'] * 100,
-               I_spin_e4=mp['I_spin'] * 1e4, spin_axis=mp['spin_axis'],
-               pendulum_stable=mp['z_cg'] < 0)
+               I_spin_e4=mp['I_spin'] * 1e4, spin_axis=mp['spin_axis'])
+    # pendulum: CG below the height the coned rotor's thrust acts at (samara_mass)
+    z_T = sm.thrust_center_height(cfg, Vd, Om)
+    row.update(z_thrust_cm=z_T * 100, pendulum_margin_cm=(z_T - mp['z_cg']) * 100,
+               pendulum_stable=bool(z_T - mp['z_cg'] > 0))
     if np.isnan(Vd):
         row.update(autorotates=False, well_posed=False)
         return row
@@ -281,7 +286,7 @@ COLS = ['family', 'value', 'name', 'n_blades', 'R_cm', 'c_root_cm', 'c_tip_cm',
         'well_posed', 'Vd', 'rpm', 'tip_mach', 'mu', 'Re_tip', 'dQ_dOmega',
         'eig_slow', 'eig_fast', 'attractor_stable', 't_settle', 'alt_lost',
         'peak_aoa', 'converged', 'r_cg_cm', 'z_cg_cm', 'I_spin_e4', 'spin_axis',
-        'pendulum_stable', 'orbit_g', 't_aloft_s', 'drift_m']
+        'z_thrust_cm', 'pendulum_margin_cm', 'pendulum_stable', 'orbit_g', 't_aloft_s', 'drift_m']
 
 
 def write_csv(rows, path):
@@ -309,13 +314,15 @@ def _flags(r):
         fl.append(f'root c/r>{CR_FLAG:.1f}')
     if not r.get('attractor_stable'):
         fl.append('unstable eq.')
+    if not r.get('pendulum_stable'):
+        fl.append('pendulum unstable')
     return ', '.join(fl) or 'ok'
 
 
 def markdown(rows, mode, path):
     hdr = ('| design | m [g] | R/c̄ | R_g/c̄ | V_d [m/s] | RPM | settle [s] | '
-           'alt lost [m] | 1/rev [g] | spin axis | aloft @600 m [s] | flags |\n'
-           '|---|---|---|---|---|---|---|---|---|---|---|---|\n')
+           'alt lost [m] | 1/rev [g] | pend. margin [cm] | spin axis | aloft @600 m [s] | flags |\n'
+           '|---|---|---|---|---|---|---|---|---|---|---|---|---|\n')
     base = next(r for r in rows if r['name'] == 'baseline')
 
     def line(r, label):
@@ -325,7 +332,8 @@ def markdown(rows, mode, path):
         return (f"| {label} | {r['mass_g']:.1f} | {r['R_over_c']:.2f} | {r['Rg_over_c']:.2f} | "
                 f"{_f(r.get('Vd'), '.2f')}{dv} | {_f(r.get('rpm'), '.0f')} | "
                 f"{_f(r.get('t_settle'), '.1f')} | {_f(r.get('alt_lost'), '.1f')} | "
-                f"{_f(r.get('orbit_g'), '.1f')} | {r['spin_axis']} | "
+                f"{_f(r.get('orbit_g'), '.1f')} | {_f(r.get('pendulum_margin_cm'), '+.1f')} | "
+                f"{r['spin_axis']} | "
                 f"{_f(r.get('t_aloft_s'), '.0f')} | {_flags(r)} |\n")
 
     out = [f"# Morphology sweep — mass mode `{mode}`\n\n",
