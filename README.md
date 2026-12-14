@@ -39,6 +39,7 @@ Both are static pages served from `docs/` via GitHub Pages.
 | `01_aero/samara_optimize.py` | Wing-geometry optimisation for stable autorotation over the Rossby (aspect-ratio) band. Its gate uses `R/c̄`, so it reports the headline `SAMARA` geometry (R/c̄≈5.45) as infeasible; on the radius-of-gyration convention the threshold is defined on, the baseline is inside the window — see the caveat below. |
 | `01_aero/samara_1rev.py` | Single-wing 1/rev dynamics — spin blur, CG-offset vibration, gyroscopic coning, and the decoupled-core isolation spec. |
 | `01_aero/samara_prop.py` | Powered-mode actuator-disk propeller aero — hover/climb power, the disk-loading↔weight trade, and the transition initial condition. |
+| `01_aero/samara_morphology.py` | Airframe-morphology variety sweep (blade count, aspect ratio, span, taper, pitch, twist, coning, hub cutout, payload) through the unchanged Phase-1 stack, at fixed or wing-area-coupled mass. Results: [`01_aero/MORPHOLOGY.md`](01_aero/MORPHOLOGY.md). |
 | `05_cfd/lbm_mlx.py` | **D2Q9 Lattice-Boltzmann** CFD core (MLX/Metal GPU, NumPy fallback) — a native high-fidelity aero path that resolves the leading-edge vortex the BEM model can't. Streaming = array roll, collision = element-wise: the workload Apple Silicon accelerates well. |
 | `05_cfd/lbm_validate.py` | Lid-driven cavity validation vs **Ghia et al. (1982)** — centreline RMSE ≈ 0.006 of lid speed. |
 | `05_cfd/lbm_cylinder.py` | Flow past a cylinder — Kármán vortex street + momentum-exchange forces (qualitative; St/Cd elevated by channel confinement). |
