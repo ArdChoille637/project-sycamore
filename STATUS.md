@@ -31,10 +31,10 @@ The PR queue is **empty**. Two branches with Unreal work are pushed but have **n
 | Module | Role | Headline result |
 |---|---|---|
 | `samara_bem.py` | BEM autorotation solver (the equilibrium **hub**) | `SAMARA`: **V_d = 2.90 m/s, 650 RPM** (re-run 2026-12-13) |
-| `samara_mass.py` | CG-referenced mass/inertia, pendulum stability | I_spin 6.08e-4, I_t 6.85e-4 kg·m² |
+| `samara_mass.py` | CG-referenced mass/inertia, pendulum stability | I_spin 5.90e-4, I_t 6.97e-4 kg·m²; CG 2.6 cm below the coned rotor's thrust centre; nose-prop bound f_prop ≲ 0.49 (coned wing, 2026-12-14) |
 | `samara_transient.py` | 2-DOF active→passive transition | stable attractor; nominal cut ≈3 s / 8 m; IC now from `samara_prop.hover_cut_ic` (#18) |
 | `samara_optimize.py` | wing-geometry optimisation over the Rossby band | optimum Ro 3.03 (superseded — see below) |
-| `samara_1rev.py` | single-wing 1/rev dynamics (sensor/core spec) | 32 g vibration unbalanced; spin-axis tilt ≈24° (`axis_tilt_*`, renamed in #18) |
+| `samara_1rev.py` | single-wing 1/rev dynamics (sensor/core spec) | 32 g vibration unbalanced; spin-axis tilt ≈16° (was 24° before the coned-wing mass fix) (`axis_tilt_*`, renamed in #18) |
 | `samara_prop.py` | powered-mode actuator-disk prop aero | hover **7.2 W** @ 10 cm |
 
 Every downstream module solves the **same** `SAMARA` config at the **same** reproduced equilibrium

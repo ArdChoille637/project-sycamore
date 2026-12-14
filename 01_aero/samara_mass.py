@@ -24,9 +24,14 @@ Stability screen (rigid body, tier Indicative):
     Intermediate-axis spin is rigid-body-UNSTABLE (tennis-racket theorem), so a
     samara is NOT gyroscopically self-stabilising — it is stabilised
     AERODYNAMICALLY (coning + LEV + aero damping) and by the PENDULUM effect.
-  - Pendulum term: CG below the rotor plane (z_cg<0) is statically stabilising;
-    this is the primary mass-layout knob and what bounds the nose-prop weight
-    ratio.
+  - Pendulum term: CG below the THRUST CENTRE is statically stabilising; this
+    is the primary mass-layout knob and what bounds the nose-prop weight ratio.
+    The wing is CONED (Config.blade_coning_deg, tips up): each wing station sits
+    at radius r·cosβ and height r·sinβ above the hub plane, so coning lifts BOTH
+    the CG and the point where the rotor thrust acts (z_T = ∫r·sinβ·dT / ∫dT).
+    The pendulum margin is z_T − z_cg > 0. (Before 2026-12-14 the wing was
+    modelled flat in the hub plane and the criterion was z_cg < 0, which left
+    out both rises.)
   - Self-correcting RPM dQ/dΩ<0 at the autorotation equilibrium (from the aero
     solver) — a Validated property of the torque curve.
 
@@ -75,15 +80,17 @@ class MassModel:
     def m_struct(self): return self.f_struct * self.m_total
 
     def _cloud(self):
-        """Full point-mass cloud (x radial, z axial, m). Wing ∝ chord in-plane;
-        hub masses on the spin axis at their axial offsets."""
+        """Full point-mass cloud (x radial, z axial, m). Wing ∝ chord along the
+        CONED blade line (x = r·cosβ, z = r·sinβ, r measured along the blade as in
+        the aero grid); hub masses on the spin axis at their axial offsets."""
         r, c, _ = self.cfg.grid()
         dr = r[1] - r[0]
         dm = self.m_wing * (c*dr) / np.sum(c*dr)
-        xs = np.concatenate([r,               [0.0, 0.0, 0.0]])
-        zs = np.concatenate([np.zeros_like(r), [self.z_prop, -self.z_core, 0.0]])
+        b = np.deg2rad(self.cfg.blade_coning_deg)
+        xs = np.concatenate([r*np.cos(b),      [0.0, 0.0, 0.0]])
+        zs = np.concatenate([r*np.sin(b),      [self.z_prop, -self.z_core, 0.0]])
         ms = np.concatenate([dm,              [self.m_prop, self.m_core, self.m_struct]])
-        return xs, zs, ms, float(np.sum(dm*r))
+        return xs, zs, ms, float(np.sum(dm*r*np.cos(b)))
 
     # ── inertia tensor about the true CG ──────────────────────────────────
     def properties(self):
@@ -114,15 +121,30 @@ class MassModel:
         spin_is_max = bool(I_spin >= pr[-1] - 1e-12)
         spin_is_min = bool(I_spin <= pr[0] + 1e-12)
         spin_axis = 'max' if spin_is_max else ('min' if spin_is_min else 'intermediate')
+        z_T = thrust_center_height(self.cfg, Vd, Om)
         return dict(
             **p,
             Vd=Vd, Omega=Om, rpm=(Om*60/(2*np.pi) if not np.isnan(Om) else np.nan),
             spin_axis=spin_axis,                            # 'intermediate' ⇒ rigid-body unstable
             rigidbody_spin_stable=bool(spin_is_max or spin_is_min),
-            pendulum_stable=bool(p['z_cg'] < 0),            # CG below plane (the real knob)
+            z_thrust=z_T,                                   # height the rotor thrust acts at
+            pendulum_margin=z_T - p['z_cg'],                # > 0: CG below thrust centre
+            pendulum_stable=bool(z_T - p['z_cg'] > 0),      # (the real knob)
             dQ_dOmega=info.get('dQ_dOmega', np.nan),
             self_correcting_rpm=info.get('self_correcting', False),
         )
+
+
+def thrust_center_height(cfg, Vd, Om):
+    """Height above the hub plane at which the coned rotor's thrust acts:
+    z_T = ∫ r·sinβ dT / ∫ dT at the equilibrium (0 for an unconed rotor)."""
+    if np.isnan(Vd):
+        return np.nan
+    r, c, theta = cfg.grid()
+    _, _, phi, al, U2, cl, cd, _ = sb._state(Vd, Om, cfg, r, c, theta)
+    q = 0.5 * cfg.rho * U2[0] * c
+    dT = sb.element_thrust(q, cl[0], cd[0], phi[0], cfg.n_blades)
+    return float(np.sum(r * np.sin(np.deg2rad(cfg.blade_coning_deg)) * dT) / np.sum(dT))
 
 
 # ── analytic validation of the inertia tensor ─────────────────────────────
@@ -130,7 +152,7 @@ def validate_inertia():
     """Genuine about-CG checks (the old version validated about-root integrals)."""
     # 1) uniform rod over [0,R], no axial mass: polar about the CG (at R/2) = mR²/12
     rod = MassModel(cfg=sb.Config(name='rod', R=1.0, c_root=0.05, c_tip=0.05,
-                                  hub_frac=0.0, n_elem=2000),
+                                  hub_frac=0.0, n_elem=2000, blade_coning_deg=0.0),
                     m_total=1.0, f_wing=1.0, f_prop=0.0, f_core=0.0, z_prop=0.0, z_core=0.0)
     pr = rod.properties()
     ok_rod = abs(pr['I_spin'] - 1/12) / (1/12) < 0.01 and abs(pr['r_cg'] - 0.5) < 1e-3
@@ -163,9 +185,13 @@ def nose_prop_trade(cfg, m_total=0.075, f_props=None, f_wing=0.45, f_struct=0.05
         mm = MassModel(cfg=cfg, m_total=m_total, f_wing=f_wing, f_prop=fp,
                        f_core=fc, z_prop=z_prop, z_core=z_core)
         s = mm.stability()
-        rows.append((fp, fc, s['z_cg'], s['pendulum_stable']))
-    # analytic z_cg=0 crossing of the prop-vs-core trade
-    fp_star = (budget*z_core) / (z_prop + z_core)
+        rows.append((fp, fc, s['z_cg'], s['z_thrust'], s['pendulum_stable']))
+    # analytic margin-zero crossing of the prop-vs-core trade (mass fractions):
+    #   z_cg = f_p·z_prop − f_c·z_core + f_wing·z̄_wing = z_T,  f_p + f_c = budget.
+    # f_wing·z̄_wing and z_T are fixed by the geometry and the (mass-only)
+    # equilibrium, so the crossing is linear in f_p.
+    z_wing = s['z_cg'] - (fp*z_prop - fc*z_core)            # = f_wing·z̄_wing (last row)
+    fp_star = (budget*z_core - z_wing + s['z_thrust']) / (z_prop + z_core)
     return rows, fp_star
 
 
@@ -184,8 +210,9 @@ def report(mm, title):
     print(f"  ── stability screen ──")
     print(f"    spin axis is the {s['spin_axis'].upper()} principal axis  "
           f"({'rigid-body stable' if s['rigidbody_spin_stable'] else 'rigid-body UNSTABLE (tennis-racket) → aero-stabilised'})")
-    print(f"    pendulum z_cg = {s['z_cg']*100:+.1f} cm  "
-          f"({'below plane → stabilising ✓' if s['pendulum_stable'] else 'above plane → destabilising ✗'})")
+    print(f"    pendulum z_cg = {s['z_cg']*100:+.1f} cm vs thrust centre z_T = {s['z_thrust']*100:+.1f} cm "
+          f"(coning {mm.cfg.blade_coning_deg:.0f}°) → margin {s['pendulum_margin']*100:+.1f} cm  "
+          f"({'CG below thrust → stabilising ✓' if s['pendulum_stable'] else 'CG above thrust → destabilising ✗'})")
     print(f"    self-correcting RPM dQ/dΩ = {s['dQ_dOmega']:+.1e}  "
           f"({'✓' if s['self_correcting_rpm'] else '✗'})")
     return s
@@ -206,8 +233,8 @@ if __name__ == '__main__':
     rows, fp_star = nose_prop_trade(sb.SAMARA)
     print(f"\n{'─'*62}\n  Nose-prop weight-ratio trade  (prop above vs core below;"
           f"\n  budget-conserving f_prop+f_core={1-0.45-0.05:.2f}; z_prop=4cm, z_core=5cm)\n{'─'*62}")
-    print(f"  {'f_prop':>7} {'f_core':>7} {'z_cg[cm]':>9}  pendulum")
-    for fp, fc, zcg, pend in rows:
-        print(f"  {fp:7.2f} {fc:7.2f} {zcg*100:9.2f}  {'stable ✓' if pend else 'UNSTABLE ✗'}")
+    print(f"  {'f_prop':>7} {'f_core':>7} {'z_cg[cm]':>9} {'z_T[cm]':>8}  pendulum")
+    for fp, fc, zcg, zt, pend in rows:
+        print(f"  {fp:7.2f} {fc:7.2f} {zcg*100:9.2f} {zt*100:8.2f}  {'stable ✓' if pend else 'UNSTABLE ✗'}")
     print(f"  → nose-prop weight ratio bounded above at f_prop ≈ {fp_star:.2f} "
-          f"(z_cg crosses 0: CG rises above the rotor plane)")
+          f"(CG rises above the coned rotor's thrust centre)")
