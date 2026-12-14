@@ -1,0 +1,19 @@
+design,n_blades,scale,R_mm,c_root_mm,c_tip_mm,blade_file,hub_file,blade_g,hub_g,level,ballast_g,total_g,sigma_kg_m2,Vd,rpm,frames_per_rev_240,t_fall_3m,t_fall_6m,v_last_m,spin_frac_bottom,orbit_mm,I_spin
+baseline,1,0.5,150,40,15,blade_baseline.stl,hub_1blade.stl,5.378,4.117,similar,1.039,10.53,1.413,2.171,974.8,14.77,1.084,1.948,3.393,0.2875,34.49,2.085e-05
+baseline,1,0.5,150,40,15,blade_baseline.stl,hub_1blade.stl,5.378,4.117,+5 g,6.039,15.53,1.413,2.637,1184,12.16,nan,nan,nan,nan,23.39,2.488e-05
+baseline,1,0.5,150,40,15,blade_baseline.stl,hub_1blade.stl,5.378,4.117,+10 g,11.04,20.53,1.413,3.031,1361,10.58,nan,nan,nan,nan,17.69,2.695e-05
+twin,2,0.5,150,40,15,blade_baseline.stl,hub_2blade.stl,5.378,4.224,similar,0.9323,15.91,1.413,2.228,860.9,16.73,1.117,2.005,3.349,0.1752,1.704e-13,6.637e-05
+twin,2,0.5,150,40,15,blade_baseline.stl,hub_2blade.stl,5.378,4.224,+5 g,5.932,20.91,1.413,2.554,986.9,14.59,nan,nan,nan,nan,1.296e-13,6.637e-05
+twin,2,0.5,150,40,15,blade_baseline.stl,hub_2blade.stl,5.378,4.224,+10 g,10.93,25.91,1.413,2.843,1099,13.11,nan,nan,nan,nan,1.046e-13,6.637e-05
+tri,3,0.5,150,40,15,blade_baseline.stl,hub_3blade.stl,5.378,4.331,similar,0.8256,21.29,1.413,2.335,810.5,17.77,1.11,1.987,3.399,0.1692,1.027e-13,9.936e-05
+tri,3,0.5,150,40,15,blade_baseline.stl,hub_3blade.stl,5.378,4.331,+5 g,5.826,26.29,1.413,2.595,900.6,15.99,nan,nan,nan,nan,8.316e-14,9.936e-05
+tri,3,0.5,150,40,15,blade_baseline.stl,hub_3blade.stl,5.378,4.331,+10 g,10.83,31.29,1.413,2.831,982.5,14.66,nan,nan,nan,nan,6.987e-14,9.936e-05
+quad,4,0.5,150,40,15,blade_baseline.stl,hub_4blade.stl,5.378,4.437,similar,0.7189,26.67,1.413,2.411,778.5,18.5,1.095,1.949,3.491,0.1643,1.037e-13,0.0001323
+quad,4,0.5,150,40,15,blade_baseline.stl,hub_4blade.stl,5.378,4.437,+5 g,5.719,31.67,1.413,2.627,848.4,16.97,nan,nan,nan,nan,8.729e-14,0.0001323
+quad,4,0.5,150,40,15,blade_baseline.stl,hub_4blade.stl,5.378,4.437,+10 g,10.72,36.67,1.413,2.827,912.9,15.77,nan,nan,nan,nan,7.539e-14,0.0001323
+sycamoreA,1,0.5,150,38.59,38.59,blade_sycamoreA.stl,hub_1blade.stl,7.235,4.117,similar,1.039,12.39,1.389,2.158,790.8,18.21,1.115,2.025,3.215,0.3061,45.82,3.157e-05
+sycamoreA,1,0.5,150,38.59,38.59,blade_sycamoreA.stl,hub_1blade.stl,7.235,4.117,+5 g,6.039,17.39,1.389,2.557,936.9,15.37,nan,nan,nan,nan,32.64,3.904e-05
+sycamoreA,1,0.5,150,38.59,38.59,blade_sycamoreA.stl,hub_1blade.stl,7.235,4.117,+10 g,11.04,22.39,1.389,2.901,1063,13.55,nan,nan,nan,nan,25.35,4.318e-05
+optimum,1,0.5,150,72,27,blade_optimum.stl,hub_1blade.stl,9.407,4.117,similar,1.039,14.56,1.373,2.259,845.4,17.03,1.099,1.983,3.319,0.2936,45.03,3.256e-05
+optimum,1,0.5,150,72,27,blade_optimum.stl,hub_1blade.stl,9.407,4.117,+5 g,6.039,19.56,1.373,2.618,979.8,14.7,nan,nan,nan,nan,33.52,4.011e-05
+optimum,1,0.5,150,72,27,blade_optimum.stl,hub_1blade.stl,9.407,4.117,+10 g,11.04,24.56,1.373,2.934,1098,13.12,nan,nan,nan,nan,26.69,4.458e-05

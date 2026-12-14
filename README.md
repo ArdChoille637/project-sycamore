@@ -75,6 +75,8 @@ Both are static pages served from `docs/` via GitHub Pages.
 | `04_cad/samara_wireframe.py` | Parametric airframe (blade, root, boss, nose-prop pod, sensor core) built from the `SAMARA` config; STL export and a mesh-vs-mass-model cross-check. Non-aero dimensions are placeholders. |
 | `04_cad/make_viewer.py` | Self-contained three.js 3-D viewer of the airframe (`04_cad/output/viewer_baseline.html`). |
 | `04_cad/render_sim.py` | Animated autorotation render at the solved descent rate and spin. |
+| `04_cad/print_kit.py` | Printable half-scale drop-test kit for the morphology designs (blades + hubs as watertight mm STL in `04_cad/print/stl/`), with mass estimates and predicted descent and spin. |
+| `04_cad/drop_analysis.py` | Reads a drop-test log and compares each drop with the model at its weighed mass. Protocol: `04_cad/print/DROP_TEST.md`. |
 | `sycamore_teach.py` | Manim educational animation of the architecture, BEM, and boids. |
 
 > **Headline-geometry caveat (honest disclosure).** The downstream aero/dynamics modules

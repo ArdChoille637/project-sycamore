@@ -65,6 +65,11 @@ placeholder cruise speed (no samara physics).
 | `samara_wireframe.py` | geometry-as-code for blade / root / boss / pod / core; STL export; mesh-vs-mass cross-check | reads `samara_bem.SAMARA` as the single source of geometry; changes no solver |
 | `make_viewer.py` | self-contained three.js viewer → `04_cad/output/viewer_baseline.html` | per-part toggles, wireframe, key numbers |
 | `render_sim.py` | animated autorotation render at the solved V_d / Ω* | spin slowed for visibility; CG-offset wobble *not* rendered |
+| `print_kit.py` | half-scale printable drop-test kit: blades print flat, hubs (1–4 sockets) hold the 10° cone and −2.6° pitch → `04_cad/print/` | STL in mm, watertight-checked; PLA mass estimates and predicted V_d / RPM / release transient per design (2026-12-14) |
+| `drop_analysis.py` | drop-test log → measured vs model at the weighed mass, measured wing σ, full-size projection | protocol `04_cad/print/DROP_TEST.md`; `--selftest` |
+
+All STL exports are millimetres (before 2026-12-14 `samara_wireframe` wrote metres), and the
+wireframe preview now draws the coned blade.
 
 Cross-check (re-run 2026-12-13): blade mesh volume within 0.06% of analytic; radial gyration within
 0.15% of the `samara_mass` line model. `[Indicative]` with PLA at 1240 kg/m³ the blade is 29.0 g

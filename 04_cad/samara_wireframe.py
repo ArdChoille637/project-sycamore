@@ -219,7 +219,11 @@ def build_airframe(cfg, coning_deg=0.0):
 
 
 # ── exports ───────────────────────────────────────────────────────────────
-def write_binary_stl(path, V, F, name="sycamore"):
+def write_binary_stl(path, V, F, name="sycamore", units=1000.0):
+    """Binary STL. V is multiplied by `units` on write: the meshes here are in metres
+    and slicers read STL as millimetres, so the default writes mm. Pass units=1.0
+    for a mesh already in mm."""
+    V = np.asarray(V, float) * units
     n = len(F)
     with open(path, "wb") as fh:
         header = name.encode()[:80].ljust(80, b" ")
@@ -284,8 +288,10 @@ def cross_check(cfg, parts):
 
 
 # ── figures ───────────────────────────────────────────────────────────────
-def _ring_lines(loop, r, c, th):
-    return station_points(loop, r, c, th)
+def _ring_lines(loop, r, c, th, coning_deg=0.0):
+    """Section outline as built: placed at (r, c, θ), then tilted by the cone."""
+    P = station_points(loop, r, c, th)
+    return cone((P, None), coning_deg)[0]
 
 
 def make_figures(cfg, parts, tag):
@@ -301,18 +307,20 @@ def make_figures(cfg, parts, tag):
     # 3-D wireframe: section outlines + spanwise rails + hub/pod/core envelopes
     fig = plt.figure(figsize=(9, 7))
     ax = fig.add_subplot(111, projection="3d")
+    beta = g.get("coning_deg", 0.0)
     sel = np.linspace(0, len(g["r"]) - 1, 14).astype(int)
     for i in sel:
-        P = _ring_lines(loop, g["r"][i], g["c"][i], g["th"][i])
+        P = _ring_lines(loop, g["r"][i], g["c"][i], g["th"][i], beta)
         ax.plot(P[:, 0], P[:, 1], P[:, 2], color="#2b6e4e", lw=0.7)
     for j in (0, len(loop) // 2, len(loop) - 1):     # LE, mid-chord-ish, TE rails
-        rails = np.array([station_points(loop, g["r"][i], g["c"][i], g["th"][i])[j] for i in range(len(g["r"]))])
+        rails = np.array([_ring_lines(loop, g["r"][i], g["c"][i], g["th"][i], beta)[j]
+                          for i in range(len(g["r"]))])
         ax.plot(rails[:, 0], rails[:, 1], rails[:, 2], color="#1d4a33", lw=0.9)
     for name, col in (("boss", "#888"), ("pod", "#c0572b"), ("core", "#3b6fb6")):
         V, F = parts[name]
         ax.scatter(V[:, 0], V[:, 1], V[:, 2], s=1, color=col)
     ax.set_xlabel("span x [m]"); ax.set_ylabel("chord y [m]"); ax.set_zlabel("axial z [m]")
-    ax.set_title(f"Sycamore airframe wireframe — {tag}\n{cfg.name}", fontsize=10)
+    ax.set_title(f"Sycamore airframe wireframe — {tag} (cone {beta:.0f}°)\n{cfg.name}", fontsize=10)
     ax.set_box_aspect((1, 1, 0.5))
     fig.tight_layout()
     fig.savefig(OUT / f"wireframe3d_{tag}.png", dpi=160)
@@ -369,7 +377,7 @@ def main():
         extra = {"pod": f"prop budget {cc['budget']['prop']*1e3:.1f} g",
                  "core": f"core budget {cc['budget']['core']*1e3:.1f} g"}.get(k, "")
         print(f"  {k:6s} {v*1e3:7.2f} g   {extra}")
-    print(f"STL → {stl_dir}")
+    print(f"STL (mm) → {stl_dir}")
 
     # built-in cone variant (the "fixed cone" design): the printed part carries β.
     # A hinged / flexing blade prints flat (the baseline STL above) and finds its
