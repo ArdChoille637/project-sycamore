@@ -9,10 +9,17 @@ All STL files are in millimetres. Masses are PLA estimates; weigh every part.
 | stl/blade_baseline.stl | yes | 143 × 40 × 3.0 | 5.4 | flat on bed, 100 % solid; plate 38 cm² |
 | stl/blade_sycamoreA.stl | yes | 143 × 39 × 3.0 | 7.2 | flat on bed, 100 % solid; plate 52 cm² |
 | stl/blade_optimum.stl | yes | 143 × 72 × 3.0 | 9.4 | flat on bed, 100 % solid; plate 69 cm² |
-| stl/hub_1blade.stl | yes | 28 × 28 × 8.5 | 4.1 | upright, 30 % infill; socket roof 1.2 mm |
-| stl/hub_2blade.stl | yes | 28 × 28 × 8.5 | 4.2 | upright, 30 % infill; socket roof 1.2 mm |
-| stl/hub_3blade.stl | yes | 28 × 28 × 8.5 | 4.3 | upright, 30 % infill; socket roof 1.2 mm |
-| stl/hub_4blade.stl | yes | 28 × 28 × 8.5 | 4.4 | upright, 30 % infill; socket roof 1.2 mm |
+| stl/hub_1blade.stl | yes | 28 × 28 × 8.5 | 2.9 | upright, 15 % infill; socket roof 1.2 mm |
+| stl/hub_2blade.stl | yes | 28 × 28 × 8.5 | 3.0 | upright, 15 % infill; socket roof 1.2 mm |
+| stl/hub_3blade.stl | yes | 28 × 28 × 8.5 | 3.1 | upright, 15 % infill; socket roof 1.2 mm |
+| stl/hub_4blade.stl | yes | 28 × 28 × 8.5 | 3.3 | upright, 15 % infill; socket roof 1.2 mm |
+
+## Ready-to-slice plates (Bambu Lab A1, 256 × 256 mm)
+
+| file | parts | est. filament [g] |
+|---|---|---|
+| 3mf/plate1_baseline_set.3mf | blade_baseline_1, blade_baseline_2, blade_baseline_3, blade_baseline_4, hub_1blade, hub_3blade | 28 |
+| 3mf/plate2_variants.3mf | blade_sycamoreA_1, blade_optimum_2, blade_baseline_3, hub_2blade, hub_4blade | 28 |
 
 ## What each print should do
 

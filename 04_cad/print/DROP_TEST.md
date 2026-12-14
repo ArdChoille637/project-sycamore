@@ -18,7 +18,9 @@ Parts, estimated masses and predictions per design are in [`kit.md`](kit.md)
 
 ## 1. What to print
 
-Default scale is 0.5 (rotor radius 150 mm). All STL files are in millimetres.
+Default scale is 0.5 (rotor radius 150 mm). All STL and 3MF files are in millimetres.
+The parts and plates are sized for a Bambu Lab A1 (256 × 256 mm); the blades also fit a
+220 mm bed.
 
 | design | blades | hub | what it tests |
 |---|---|---|---|
@@ -27,16 +29,44 @@ Default scale is 0.5 (rotor radius 150 mm). All STL files are in millimetres.
 | sycamoreA | 1 × `blade_sycamoreA` | `hub_1blade` | the natural seed's planform |
 | optimum | 1 × `blade_optimum` | `hub_1blade` | the wide-chord superseded optimum |
 
-Minimum set: 4 baseline blades and the 1-blade and 3-blade hubs. That covers the
+Minimum set: plate 1 (4 baseline blades and the 1-blade and 3-blade hubs). That covers the
 baseline and the tri rotor, the most informative pair. Print one or two spare blades,
 because blades break on landing.
 
-**Print settings (PLA, 0.4 mm nozzle):**
+**Bambu Lab A1 / A1 Combo (0.4 mm nozzle), Bambu Studio:**
 
-| part | orientation | settings | supports |
-|---|---|---|---|
-| blade | as exported: flat face down, tab up | 0.2 mm layers (0.12 mm looks better on the thin trailing edge), 100 % infill. At 0.8–1.6 mm thick it is nearly all perimeter anyway. Brim helps the thin tip stay down. | none |
-| hub | as exported: flat bottom down | 0.2 mm layers, 3 walls, 30 % infill (the mass estimate assumes this) | none; the sockets bridge 3.3 mm |
+Open `3mf/plate1_baseline_set.3mf` and `3mf/plate2_variants.3mf`. Each is one 256 mm
+plate with the parts already laid out and flat on the bed; if Bambu Studio asks, load
+it as geometry only. Plate 1 has four baseline blades and the 1- and 3-blade hubs.
+Plate 2 has the Sycamore A and optimum blades, a spare baseline blade, and the 2- and
+4-blade hubs. Five baseline blades in all, enough for the quad plus a spare. The single
+STLs in `stl/` are there if you want your own layout.
+
+| setting | value | why |
+|---|---|---|
+| printer / plate | Bambu Lab A1 0.4 nozzle, Textured PEI | stock plate; PLA grips it without glue |
+| filament | Bambu PLA Basic (any PLA) | the mass estimates assume PLA at 1.24 g/cm³ |
+| process preset | 0.12 mm Fine @BBL A1 | the blade thins from 1.6 to 0.8 mm; finer layers give 7–13 steps instead of 4–8 |
+| wall loops | 2 | the hub mass estimate assumes 2 walls |
+| sparse infill | 15 % gyroid | sets the hub mass (about 3 g). Blades come out solid at any infill, because 0.8–1.6 mm is all top and bottom shell. |
+| supports | off | nothing overhangs; the hub sockets bridge 3.3 mm |
+| brim | auto (or 3 mm outer brim on blades) | keeps the thin blade tips from lifting |
+| orientation | as loaded: blades flat side down, tab up; hubs flat bottom down | don't let auto-orient flip them |
+
+After slicing, compare Bambu Studio's per-plate filament weight with the 28 g estimate
+per plate in [`kit.md`](kit.md). A big difference means the settings differ from the
+ones above.
+
+**Lighter wings (optional, the key experiment).** Wing mass per area decides whether
+multi-blade designs pay off. If you want to test it, print a second set of baseline
+blades in a foaming lightweight PLA (for example Bambu PLA Aero) and fly them against
+the PLA Basic set. Weigh them as usual; `drop_analysis.py` works out σ from the
+weights, so no settings need to change in the scripts. Foamed parts this thin can be
+fragile, so print a spare.
+
+**AMS lite (optional).** To get the spin marker without a pen, use Bambu Studio's
+color painting tool to paint the last 15 mm of one blade's tip in a contrasting
+filament. A black or white band on a light/dark blade is easiest to count on video.
 
 The hub's sockets set the 10° cone and the −2.6° pitch, so the blades print flat. (The
 optimum was designed at −2.5°; it is printed, and modelled, at the hubs' −2.6°.) The

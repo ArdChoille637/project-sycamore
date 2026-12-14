@@ -31,7 +31,8 @@ weighed mass. Hub dimensions, tab and plate thickness are [Indicative] print cho
 Run:  python 04_cad/print_kit.py                 # half scale (R = 15 cm)
       python 04_cad/print_kit.py --scale 0.4     # smaller printer
       python 04_cad/print_kit.py --no-predict    # geometry only (seconds)
-Out:  04_cad/print/stl/*.stl, 04_cad/print/kit.md (parts, masses, predictions),
+Out:  04_cad/print/stl/*.stl, 04_cad/print/3mf/plate*.3mf (Bambu A1 plates),
+      04_cad/print/kit.md (parts, masses, predictions),
       04_cad/print/kit.csv, 04_cad/print/render_<design>.png
 Needs: numpy, scipy, matplotlib, manifold3d (pip install manifold3d).
 """
@@ -83,9 +84,12 @@ HUB_Z = (-3.0, 5.5)      # hub bottom / top relative to the rotor plane
 PLATE_R0 = 15.0          # where the blade plate starts (1 mm outside the hub)
 BORE_R = 3.3             # through-bore for an M6 / 1/4" ballast bolt
 CLEAR = 0.15             # socket clearance per side (snug; ream or sand if tight)
-WALL, INFILL_HUB = 1.2, 0.30   # hub slicer settings assumed for the mass estimate
+# Hub slicer settings the mass estimate assumes (Bambu Studio, A1, 0.4 mm nozzle):
+# 2 walls of 0.42 mm, top/bottom shells ≈ 0.8 mm, 15 % gyroid. Blades are solid
+# whatever the infill setting: 0.8–1.6 mm is all top/bottom shell.
+WALL, INFILL_HUB = 0.84, 0.15
 BALLAST_Z = -10.0        # ballast centroid (nuts under the hub) [mm]
-BED = (220.0, 220.0)     # smallest common bed checked against
+BED = (256.0, 256.0)     # Bambu Lab A1 build plate (blades also fit a 220 mm bed)
 N_SPAN = 48
 EXTRA_LEVELS = (5.0, 10.0)   # ballast steps above the "similar" level [g]
 
@@ -400,7 +404,98 @@ def build(scale, do_predict=True, do_render=True, out=OUT):
     return rows, blades, hubs, problems
 
 
-def write_outputs(rows, blades, hubs, problems, scale, out=OUT):
+# ── ready-to-slice plates (A1, 256 × 256 mm) ───────────────────────────────
+PLATES = {
+    # baseline blades for the 1-, 2-, 3- and 4-blade rotors (quad needs a 4th set
+    # of hands-on blades: reuse these) + the 1- and 3-blade hubs
+    "plate1_baseline_set": dict(blades=["baseline"] * 4, hubs=[1, 3]),
+    # the single-blade variants, one spare baseline blade, and the 2- and 4-blade hubs
+    "plate2_variants": dict(blades=["sycamoreA", "optimum", "baseline"], hubs=[2, 4]),
+}
+GAP = 8.0
+
+
+def plate_layout(blades, hubs, plate_spec, bed=BED):
+    """Place parts on the bed (mm): blades stacked along y, hubs in a column at the
+    right. Returns [(name, V, F)] in bed coordinates, or raises if they don't fit."""
+    placed, y = [], GAP
+    x_bl = GAP
+    w_bl = 0.0
+    for i, key in enumerate(plate_spec["blades"]):
+        V, F = blades[key]["VF"]
+        lo, hi = V.min(0), V.max(0)
+        Vp = V - [lo[0], lo[1], 0.0] + [x_bl, y, 0.0]
+        placed.append((f"blade_{key}_{i+1}", Vp, F))
+        y += (hi - lo)[1] + GAP
+        w_bl = max(w_bl, (hi - lo)[0])
+    y_used = y
+    x_hub, y = x_bl + w_bl + GAP, GAP
+    for n in plate_spec["hubs"]:
+        V, F = hubs[n]["VF"]
+        V = V - [0.0, 0.0, HUB_Z[0]]                    # bottom on the bed
+        lo, hi = V.min(0), V.max(0)
+        Vp = V - [lo[0], lo[1], 0.0] + [x_hub, y, 0.0]
+        placed.append((f"hub_{n}blade", Vp, F))
+        y += (hi - lo)[1] + GAP
+    allV = np.vstack([v for _, v, _ in placed])
+    ext = allV.max(0)
+    if ext[0] > bed[0] - GAP / 2 or ext[1] > bed[1] - GAP / 2 or max(y_used, y) > bed[1]:
+        raise ValueError(f"plate does not fit {bed}: extent {ext[:2].round(1)}")
+    # centre the whole layout on the bed
+    off = (np.array(bed) - (allV.max(0)[:2] + allV.min(0)[:2])) / 2
+    return [(nm, V + [off[0], off[1], 0.0], F) for nm, V, F in placed]
+
+
+def write_3mf(path, objects):
+    """Minimal 3MF core package (units mm), one object per part, placed by the build
+    transforms. Bambu Studio / PrusaSlicer / Cura open it as a multi-part plate."""
+    import zipfile
+    from xml.sax.saxutils import escape
+    model = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<model unit="millimeter" xml:lang="en-US" '
+             'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">',
+             '<metadata name="Title">Project Sycamore drop-test kit</metadata>',
+             '<resources>']
+    build = ['<build>']
+    for i, (name, V, F) in enumerate(objects, start=1):
+        c = np.array([(V[:, 0].min() + V[:, 0].max()) / 2, (V[:, 1].min() + V[:, 1].max()) / 2, 0.0])
+        Vl = V - c                                       # mesh about its own centre
+        model.append(f'<object id="{i}" type="model" name="{escape(name)}"><mesh><vertices>')
+        model += [f'<vertex x="{x:.5f}" y="{y:.5f}" z="{z:.5f}"/>' for x, y, z in Vl]
+        model.append('</vertices><triangles>')
+        model += [f'<triangle v1="{a}" v2="{b}" v3="{d}"/>' for a, b, d in F]
+        model.append('</triangles></mesh></object>')
+        build.append(f'<item objectid="{i}" transform="1 0 0 0 1 0 0 0 1 '
+                     f'{c[0]:.5f} {c[1]:.5f} {c[2]:.5f}"/>')
+    model += ['</resources>'] + build + ['</build>', '</model>']
+    ctypes = ('<?xml version="1.0" encoding="UTF-8"?>'
+              '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+              '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+              '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>'
+              '</Types>')
+    rels = ('<?xml version="1.0" encoding="UTF-8"?>'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Target="/3D/3dmodel.model" Id="rel0" '
+            'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml", ctypes)
+        z.writestr("_rels/.rels", rels)
+        z.writestr("3D/3dmodel.model", "\n".join(model))
+
+
+def write_plates(blades, hubs, out=OUT):
+    d = out / "3mf"
+    d.mkdir(parents=True, exist_ok=True)
+    summary = {}
+    for name, spec in PLATES.items():
+        objs = plate_layout(blades, hubs, spec)
+        write_3mf(d / f"{name}.3mf", objs)
+        m = sum(blades[k]["m_est"] for k in spec["blades"]) + sum(hubs[n]["m_est"] for n in spec["hubs"])
+        summary[name] = dict(parts=[o[0] for o in objs], m_est=m)
+    return summary
+
+
+def write_outputs(rows, blades, hubs, problems, scale, out=OUT, plates=None):
     cols = list(rows[0].keys())
     with open(out / "kit.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=cols)
@@ -422,6 +517,11 @@ def write_outputs(rows, blades, hubs, problems, scale, out=OUT):
         L.append(f"| stl/hub_{n}blade.stl | {'yes' if h['rep']['watertight'] else 'NO'} | "
                  f"{e[0]:.0f} × {e[1]:.0f} × {e[2]:.1f} | {h['m_est']:.1f} | upright, "
                  f"{INFILL_HUB*100:.0f} % infill; socket roof {h['chk']['roof_mm']:.1f} mm |")
+    if plates:
+        L += ["", "## Ready-to-slice plates (Bambu Lab A1, 256 × 256 mm)", "",
+              "| file | parts | est. filament [g] |", "|---|---|---|"]
+        for k, v in plates.items():
+            L.append(f"| 3mf/{k}.3mf | {', '.join(v['parts'])} | {v['m_est']:.0f} |")
     L += ["", "## What each print should do", "",
           f"\"similar\" ballast makes the hub + ballast weigh the full-size payload × scale³ "
           f"({PAYLOAD_FULL*1e3*scale**3:.1f} g). The +5 g and +10 g levels test how descent "
@@ -455,7 +555,12 @@ def main():
     ap.add_argument("--no-render", action="store_true")
     a = ap.parse_args()
     rows, blades, hubs, problems = build(a.scale, not a.no_predict, not a.no_render)
-    write_outputs(rows, blades, hubs, problems, a.scale)
+    try:
+        plates = write_plates(blades, hubs)
+    except ValueError as e:
+        plates = None
+        problems.append(f"plates: {e} (use the single-part STLs)")
+    write_outputs(rows, blades, hubs, problems, a.scale, plates=plates)
     print((OUT / "kit.md").read_text())
     if problems:
         sys.exit(1)
