@@ -1,5 +1,9 @@
 # Project Sycamore — biomimetic wildfire drone-swarm simulations
 
+[![MIT License](https://img.shields.io/github/license/ArdChoille637/project-sycamore)](LICENSE)
+![Python](https://img.shields.io/badge/Python-scientific%20computing-3776AB?logo=python&logoColor=white)
+[![Research deck](https://img.shields.io/badge/research-deck-6f42c1)](https://ardchoille637.github.io/project-sycamore/)
+
 Simulation suite for an undergraduate research project (Eastern Kentucky University) on a
 **sycamore-biomimetic, bi-modal wildfire drone swarm** — a UAV swarm whose airframe mimics the
 autorotating maple/sycamore *samara*, operating in two modes (powered flight + passive autorotation
@@ -152,6 +156,13 @@ Figures are written to each module's `output/` directory. The 3-D viewers open a
 run them from a terminal (not a headless/background process). Prefix any command with `./run`
 (e.g. `./run 02_fire/fire_real.py`) for performance-core scheduling + tuned BLAS threads — see
 [Performance cores](#performance-cores).
+
+## Collaborating
+
+Contributions are welcome in aerodynamics, fire modelling, swarm behaviour, CFD validation,
+reproducibility, and documentation. Start with the project's [current status and open questions](STATUS.md)
+and read the short [contributor guide](CONTRIBUTING.md) before opening a change. The guide covers
+how to run focused checks and what simulation details to include so results can be reproduced.
 
 ## Data sources & attribution
 
