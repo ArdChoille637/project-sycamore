@@ -34,6 +34,12 @@ sys.path.insert(0, str(HERE))
 import print_kit as pk                   # noqa: E402  (designs, geometry, predictions)
 import samara_bem as sb                  # noqa: E402
 
+HYBRIDS = ("nymph", "tymbal", "tegmen")      # full-size prototypes from hybrid_kit.py
+
+
+def is_hybrid(design):
+    return design.partition(":")[0] in HYBRIDS
+
 TEMPLATE_COLS = [
     "date", "design", "drop_id", "scale", "blade_g", "hub_g", "ballast_g", "total_g",
     "temp_C", "elevation_m", "pressure_hPa", "release_height_m", "release", "release_rpm",
@@ -107,6 +113,8 @@ def _blade_mesh(key, scale):
 
 def model(row, meas):
     """Model prediction for this print, this mass, this air, this release."""
+    if is_hybrid(row["design"]):
+        return model_hybrid(row, meas)
     d = pk.DESIGNS[row["design"]]
     scale = _num(row.get("scale"), 0.5)
     cfg_s = pk.scaled_cfg(d["cfg"], scale)
@@ -141,6 +149,32 @@ def model(row, meas):
                 plate_full_m2=plate_mm2 * 1e-6 / scale ** 2)
 
 
+def model_hybrid(row, meas):
+    """Same comparison for a full-size hybrid prototype (hybrid_kit.py). blade_g is one
+    wing as flown (panel + spar + fitting), hub_g both body halves."""
+    import hybrid_kit as hk
+    rho = pk.rho_air(_num(row.get("temp_C"), 20.0), _num(row.get("elevation_m"), 200.0),
+                     _num(row.get("pressure_hPa"), None) if row.get("pressure_hPa") else None)
+    cfg, m, I, area_mm2 = hk.drop_model(row["design"], meas["blade_g"], _num(row.get("hub_g")),
+                                        meas["m_g"], rho=rho)
+    Om0 = _num(row.get("release_rpm"), 0.0) * 2 * np.pi / 60 if row.get("release_rpm") else 0.0
+    t_max = max(8.0, 3 * meas["t"][-1])
+    tr = pk.drop_trajectory(cfg, m, I, Om0=Om0, t_max=t_max)
+    while tr["h"][-1] < meas["h"][-1] and t_max < 120:
+        t_max *= 2
+        tr = pk.drop_trajectory(cfg, m, I, Om0=Om0, t_max=t_max)
+    if not np.isfinite(tr["Vd"]):
+        raise ValueError(f"the model finds no autorotation for {row['design']} at {meas['m_g']:.1f} g")
+    t_pred = np.interp(meas["h"], tr["h"], tr["t"])
+    seg_pred = np.diff(meas["h"]) / np.diff(t_pred)
+    rpm_at = (np.interp(meas["t_spin"], tr["t"], tr["Om"]) * 60 / (2 * np.pi)
+              if meas["t_spin"] == meas["t_spin"] else np.nan)
+    return dict(rho=rho, Vd=tr["Vd"], scale=1.0, rpm_steady=tr["Om_eq"] * 60 / (2 * np.pi),
+                t_pred=t_pred, seg_pred=seg_pred, v_bottom_pred=float(seg_pred[-1]),
+                rpm_pred=rpm_at, I_spin=I, sigma=meas["blade_g"] / area_mm2 * 1e3, traj=tr,
+                plate_full_m2=area_mm2 * 1e-6)
+
+
 _FULL_CACHE = {}
 
 
@@ -167,7 +201,7 @@ def analyse(log_path, out_dir=None, plots=True):
                 and not r["design"].startswith("#")]
     res = []
     for row in rows:
-        if row["design"] not in pk.DESIGNS:
+        if row["design"] not in pk.DESIGNS and not is_hybrid(row["design"]):
             print(f"skip drop {row.get('drop_id')}: unknown design {row['design']!r} "
                   f"(one of {', '.join(pk.DESIGNS)})")
             continue
@@ -177,7 +211,10 @@ def analyse(log_path, out_dir=None, plots=True):
         except (ValueError, KeyError, ZeroDivisionError) as e:
             print(f"skip drop {row.get('drop_id', '?')}: {e}")
             continue
-        m_full, vd_full = full_size_projection(row["design"], mo["sigma"], mo["scale"])
+        if is_hybrid(row["design"]):                      # already full size
+            m_full, vd_full = me["m_g"] * 1e-3, mo["Vd"]
+        else:
+            m_full, vd_full = full_size_projection(row["design"], mo["sigma"], mo["scale"])
         res.append(dict(row=row, me=me, mo=mo, m_full=m_full, vd_full=vd_full))
         print(f"{row['design']:>9s} #{row.get('drop_id', '?'):>3s}  {me['m_g']:5.1f} g  "
               f"v_bottom {me['v_bottom']:.2f} (model {mo['v_bottom_pred']:.2f}, steady "
