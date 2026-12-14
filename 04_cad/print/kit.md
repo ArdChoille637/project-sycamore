@@ -35,9 +35,9 @@ All STL files are in millimetres. Masses are PLA estimates; weigh every part.
 | sycamoreA | 1 | similar | 12.4 | 2.16 | 791 | 18.2 | 1.11 | 2.03 | 3.22 | 31 % |
 | sycamoreA | 1 | +5 g | 17.4 | 2.56 | 937 | 15.4 | – | – | – | – |
 | sycamoreA | 1 | +10 g | 22.4 | 2.90 | 1063 | 13.5 | – | – | – | – |
-| optimum | 1 | similar | 14.6 | 2.26 | 845 | 17.0 | 1.10 | 1.98 | 3.32 | 29 % |
-| optimum | 1 | +5 g | 19.6 | 2.62 | 980 | 14.7 | – | – | – | – |
-| optimum | 1 | +10 g | 24.6 | 2.93 | 1098 | 13.1 | – | – | – | – |
+| optimum | 1 | similar | 14.6 | 2.26 | 862 | 16.7 | 1.10 | 1.99 | 3.30 | 30 % |
+| optimum | 1 | +5 g | 19.6 | 2.62 | 999 | 14.4 | – | – | – | – |
+| optimum | 1 | +10 g | 24.6 | 2.93 | 1119 | 12.9 | – | – | – | – |
 
 ## Checks
 

@@ -38,7 +38,8 @@ because blades break on landing.
 | blade | as exported: flat face down, tab up | 0.2 mm layers (0.12 mm looks better on the thin trailing edge), 100 % infill. At 0.8–1.6 mm thick it is nearly all perimeter anyway. Brim helps the thin tip stay down. | none |
 | hub | as exported: flat bottom down | 0.2 mm layers, 3 walls, 30 % infill (the mass estimate assumes this) | none; the sockets bridge 3.3 mm |
 
-The hub's sockets set the 10° cone and the −2.6° pitch, so the blades print flat. The
+The hub's sockets set the 10° cone and the −2.6° pitch, so the blades print flat. (The
+optimum was designed at −2.5°; it is printed, and modelled, at the hubs' −2.6°.) The
 tab should push in snugly. If it is tight, sand the tab, not the socket. Once it fits,
 fix it with a drop of CA glue so the blade can't rotate in its socket.
 
@@ -92,8 +93,8 @@ Ballast hangs below the rotor plane, which keeps the print pendulum-stable.
 ## 5. Release
 
 The model predicts that a print **released from rest spins up slowly**: after 6 m it is
-falling at about 3.4 m/s and spinning at only 20–30 % of its steady rate (the "spin at
-6 m" column in `kit.md`). Real seeds may start faster; that is one of the things to find
+falling at about 3.4 m/s and spinning at only 16–31 % of its steady rate, depending on
+the design (the "spin at 6 m" column in `kit.md`). Real seeds may start faster; that is one of the things to find
 out. Use two release methods:
 
 - **A. From rest** (`release = rest`): hold the hub between finger and thumb, blade
@@ -125,7 +126,7 @@ One row per drop in a copy of `drop_log_template.csv`:
 | `markers_m` | marker heights above the floor, `;`-separated, e.g. `5;3;2;0.5` |
 | `marker_frames` | the frame where the hub crosses each marker, same order |
 | `marker_times_s` | instead of frames: seconds since release, if you timed it another way |
-| `spin_frame_start`, `spin_frame_end`, `spin_revs` | in the lowest segment: two frames and the number of whole turns of the marked tip between them (count 5–10 turns) |
+| `spin_frame_start`, `spin_frame_end`, `spin_revs` | a window low in the drop: two frames and the turns of the marked tip between them. Make the window as long as you can (it may span the two lowest segments) and count to the nearest quarter turn (`2.25` is fine). Spun drops give 5–10 turns; rest drops may give only 1–3, so their RPM is rougher. |
 | `stability` | 5 clean coning spin · 4 slight wobble · 3 visible precession or orbit but steady · 2 intermittent tumbling · 1 never autorotated |
 | `landing` | e.g. flat, tip-first, hub-first, broke blade |
 | `notes` | drift, wobble, anything odd |
@@ -161,7 +162,7 @@ How to read it:
   matters for the full-size engine-cut transition (`samara_transient.py`).
 - **σ and the full-size projection** say whether a printed wing is light enough for the
   multi-blade designs to pay off. If σ comes in near 1.4 kg/m², the full-size baseline
-  would weigh about 65 g and descend at about 2.7 m/s.
+  would weigh about 63 g and descend at about 2.65 m/s.
 
 ## Caveats
 

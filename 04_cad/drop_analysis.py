@@ -57,25 +57,33 @@ def _list(v):
 def measure(row):
     """Measured quantities from one log row (no model)."""
     fps = _num(row.get("fps"))
-    H0 = _num(row["release_height_m"])
+    H0 = _num(row.get("release_height_m"))
     marks = _list(row.get("markers_m"))
+    if not H0 == H0:
+        raise ValueError("release_height_m is empty")
+    if not _list(row.get("blade_g")) or not str(row.get("hub_g", "")).strip():
+        raise ValueError("weigh the parts: blade_g and hub_g are required")
     if row.get("marker_frames"):
+        if not (fps == fps and str(row.get("release_frame", "")).strip()):
+            raise ValueError("marker_frames need fps and release_frame")
         fr = _list(row["marker_frames"])
-        t = [(f - _num(row.get("release_frame"), 0.0)) / fps for f in fr]
+        t = [(f - _num(row["release_frame"])) / fps for f in fr]
     else:
         t = _list(row.get("marker_times_s"))
     if len(marks) != len(t) or len(marks) < 2:
-        raise ValueError(f"drop {row.get('drop_id')}: need ≥2 markers with a frame/time each")
+        raise ValueError("need ≥2 markers, each with a frame or a time")
+    if np.any(np.asarray(t) <= 0):
+        raise ValueError("a marker is crossed at or before release (check release_frame)")
     order = np.argsort(marks)[::-1]                      # top → bottom
     h = H0 - np.asarray(marks)[order]                    # fallen height at each marker
     t = np.asarray(t)[order]
     seg_v = np.diff(h) / np.diff(t)
     rpm = np.nan
-    if row.get("spin_revs") and fps == fps:
+    if str(row.get("spin_revs", "")).strip() and fps == fps:
         n_fr = _num(row["spin_frame_end"]) - _num(row["spin_frame_start"])
         rpm = _num(row["spin_revs"]) / (n_fr / fps) * 60.0
         t_spin = (0.5 * (_num(row["spin_frame_end"]) + _num(row["spin_frame_start"]))
-                  - _num(row.get("release_frame"), 0.0)) / fps
+                  - _num(row.get("release_frame"))) / fps
     else:
         t_spin = np.nan
     blades = _list(row.get("blade_g"))
@@ -108,9 +116,8 @@ def model(row, meas):
     m = meas["m_g"] * 1e-3
     VF, plate_mm2 = _blade_mesh(d["blade"], scale)
     n = cfg_s.n_blades
-    m_blade = meas["blade_g"] if meas["blade_g"] == meas["blade_g"] else \
-        pk.est_mass_g(pk.mesh_report(*VF))
-    m_hub = _num(row.get("hub_g"), 4.0)
+    m_blade = meas["blade_g"]
+    m_hub = _num(row.get("hub_g"))
     I, _ = pk.spin_inertia(VF, n, cfg_s.blade_coning_deg, cfg_s.theta_root_deg,
                            m_blade, m_hub, max(meas["m_g"] - n * m_blade - m_hub, 0.0))
     Om0 = _num(row.get("release_rpm"), 0.0) * 2 * np.pi / 60 if row.get("release_rpm") else 0.0
@@ -119,12 +126,16 @@ def model(row, meas):
     while tr["h"][-1] < meas["h"][-1] and t_max < 120:       # model must reach the floor
         t_max *= 2
         tr = pk.drop_trajectory(cfg_s, m, I, Om0=Om0, t_max=t_max)
+    if not np.isfinite(tr["Vd"]):
+        raise ValueError(f"the model finds no autorotation for this print at {meas['m_g']:.1f} g")
+    if tr["h"][-1] < meas["h"][-1]:
+        raise ValueError("the model trajectory does not reach the lowest marker")
     t_pred = np.interp(meas["h"], tr["h"], tr["t"])
     seg_pred = np.diff(meas["h"]) / np.diff(t_pred)
     rpm_at = (np.interp(meas["t_spin"], tr["t"], tr["Om"]) * 60 / (2 * np.pi)
               if meas["t_spin"] == meas["t_spin"] else np.nan)
     sigma = m_blade / plate_mm2 * 1e3                    # kg/m² (g/mm² × 1e3)
-    return dict(rho=rho, Vd=tr["Vd"], rpm_steady=tr["Om_eq"] * 60 / (2 * np.pi),
+    return dict(rho=rho, Vd=tr["Vd"], scale=scale, rpm_steady=tr["Om_eq"] * 60 / (2 * np.pi),
                 t_pred=t_pred, seg_pred=seg_pred, v_bottom_pred=float(seg_pred[-1]),
                 rpm_pred=rpm_at, I_spin=I, sigma=sigma, traj=tr,
                 plate_full_m2=plate_mm2 * 1e-6 / scale ** 2)
@@ -133,14 +144,14 @@ def model(row, meas):
 _FULL_CACHE = {}
 
 
-def full_size_projection(design, sigma):
+def full_size_projection(design, sigma, scale):
     """Full-size craft with a wing of areal density σ: m = payload + σ·A·n, V_d from
-    the BEM (the morphology sweep's coupled mode, with the measured σ)."""
-    key = (design, round(sigma, 2))
+    the BEM (the morphology sweep's coupled mode, with the measured σ). A is the
+    printed plate scaled up (root strip included), the same shape σ was measured on."""
+    key = (design, round(sigma, 2), scale)
     if key not in _FULL_CACHE:
         cfg = pk.DESIGNS[design]["cfg"]
-        # plate area at full scale from the full-scale stations (root strip included)
-        r, c = pk.blade_stations(cfg)
+        r, c = pk.blade_stations(cfg, r0=pk.PLATE_R0 / scale)
         m = pk.PAYLOAD_FULL + sigma * float(np.trapezoid(c, r)) * 1e-6 * cfg.n_blades
         _FULL_CACHE[key] = (m, sb.solve(cfg, m)[0])
     return _FULL_CACHE[key]
@@ -160,9 +171,13 @@ def analyse(log_path, out_dir=None, plots=True):
             print(f"skip drop {row.get('drop_id')}: unknown design {row['design']!r} "
                   f"(one of {', '.join(pk.DESIGNS)})")
             continue
-        me = measure(row)
-        mo = model(row, me)
-        m_full, vd_full = full_size_projection(row["design"], mo["sigma"])
+        try:
+            me = measure(row)
+            mo = model(row, me)
+        except (ValueError, KeyError, ZeroDivisionError) as e:
+            print(f"skip drop {row.get('drop_id', '?')}: {e}")
+            continue
+        m_full, vd_full = full_size_projection(row["design"], mo["sigma"], mo["scale"])
         res.append(dict(row=row, me=me, mo=mo, m_full=m_full, vd_full=vd_full))
         print(f"{row['design']:>9s} #{row.get('drop_id', '?'):>3s}  {me['m_g']:5.1f} g  "
               f"v_bottom {me['v_bottom']:.2f} (model {mo['v_bottom_pred']:.2f}, steady "
@@ -193,26 +208,45 @@ def analyse(log_path, out_dir=None, plots=True):
     return res, out
 
 
-def write_summary(res, out):
-    groups = {}
+def _groups(res, gap_g=1.0):
+    """Repeat drops of one configuration: same design, scale and release method, and
+    masses that chain together within gap_g (so 10.49 g and 10.51 g stay together)."""
+    by = {}
     for r in res:
-        groups.setdefault((r["row"]["design"], round(r["me"]["m_g"])), []).append(r)
+        row = r["row"]
+        key = (row["design"], _num(row.get("scale"), 0.5), (row.get("release") or "rest").strip())
+        by.setdefault(key, []).append(r)
+    out = []
+    for key, rs in sorted(by.items()):
+        rs = sorted(rs, key=lambda r: r["me"]["m_g"])
+        cur = [rs[0]]
+        for r in rs[1:]:
+            if r["me"]["m_g"] - cur[-1]["me"]["m_g"] > gap_g:
+                out.append((key, cur)); cur = []
+            cur.append(r)
+        out.append((key, cur))
+    return out
+
+
+def write_summary(res, out):
     L = ["# Drop-test results vs model", "",
          "v_bottom is the measured speed over the lowest marker pair; 'model' is the "
          "transient model's speed over the same heights for this release, and 'steady' is "
          "the autorotation equilibrium. Ratios are measured ÷ model (1.00 = exact). "
          "Spread is the sample standard deviation over repeat drops.", "",
-         "| design | mass [g] | drops | v_bottom [m/s] | model | steady V_d | v ratio | "
-         "RPM | model RPM | RPM ratio | σ [kg/m²] | full-size mass [g] | full-size V_d [m/s] |",
-         "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
-    for (d, mg), rs in sorted(groups.items()):
+         "| design | scale | release | mass [g] | drops | v_bottom [m/s] | model | steady V_d | "
+         "v ratio | RPM | model RPM | RPM ratio | σ [kg/m²] | full-size mass [g] | "
+         "full-size V_d [m/s] |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for (d, sc, rel), rs in _groups(res):
+        mg = np.mean([r["me"]["m_g"] for r in rs])
         vb = np.array([r["me"]["v_bottom"] for r in rs])
         vp = np.array([r["mo"]["v_bottom_pred"] for r in rs])
         rp = np.array([r["me"]["rpm"] for r in rs])
         rpp = np.array([r["mo"]["rpm_pred"] for r in rs])
         sd = (lambda a: f" ± {np.nanstd(a, ddof=1):.2f}" if np.sum(np.isfinite(a)) > 1 else "")
         sdr = (lambda a: f" ± {np.nanstd(a, ddof=1):.0f}" if np.sum(np.isfinite(a)) > 1 else "")
-        L.append(f"| {d} | {mg} | {len(rs)} | {np.mean(vb):.2f}{sd(vb)} | {np.mean(vp):.2f} | "
+        L.append(f"| {d} | {sc:g} | {rel} | {mg:.1f} | {len(rs)} | {np.mean(vb):.2f}{sd(vb)} | {np.mean(vp):.2f} | "
                  f"{np.mean([r['mo']['Vd'] for r in rs]):.2f} | {np.mean(vb/vp):.2f} | "
                  f"{np.nanmean(rp):.0f}{sdr(rp)} | {np.nanmean(rpp):.0f} | "
                  f"{np.nanmean(rp/rpp):.2f} | {np.mean([r['mo']['sigma'] for r in rs]):.2f} | "

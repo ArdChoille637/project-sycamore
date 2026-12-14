@@ -101,18 +101,24 @@ def plate_loop(n=20):
     return np.vstack([upper, lower])
 
 
+HUB_PITCH = B.theta_root_deg   # every hub is cut at this pitch (−2.6°)
+
+
 def scaled_cfg(cfg, scale):
-    """The aero Config of the printed model (planform × scale, everything else kept)."""
-    return replace(cfg, R=cfg.R * scale, c_root=cfg.c_root * scale, c_tip=cfg.c_tip * scale)
+    """The aero Config of the printed model: planform × scale, and the pitch the hub
+    sockets actually set (the optimum's −2.5° is printed at −2.6°, as all hubs are)."""
+    return replace(cfg, R=cfg.R * scale, c_root=cfg.c_root * scale, c_tip=cfg.c_tip * scale,
+                   theta_root_deg=HUB_PITCH, theta_tip_deg=HUB_PITCH)
 
 
-def blade_stations(cfg_s):
-    """Spanwise stations of the printed plate [mm]: constant root chord from PLATE_R0
-    to the aero cutout, then the design's linear taper to the tip."""
+def blade_stations(cfg_s, r0=PLATE_R0):
+    """Spanwise stations of the printed plate [mm]: constant root chord from r0
+    (default PLATE_R0, just outside the hub) to the aero cutout, then the design's
+    linear taper to the tip."""
     R, r_hub = cfg_s.R * 1e3, cfg_s.hub_frac * cfg_s.R * 1e3
     cr, ct = cfg_s.c_root * 1e3, cfg_s.c_tip * 1e3
-    r_hub = max(r_hub, PLATE_R0 + 1.0)
-    r = np.r_[np.linspace(PLATE_R0, r_hub, 4)[:-1], np.linspace(r_hub, R, N_SPAN)]
+    r_hub = max(r_hub, r0 + 1.0)
+    r = np.r_[np.linspace(r0, r_hub, 4)[:-1], np.linspace(r_hub, R, N_SPAN)]
     c = np.where(r <= r_hub, cr, cr + (ct - cr) * (r - r_hub) / (R - r_hub))
     return r, c
 
@@ -330,7 +336,7 @@ def build(scale, do_predict=True, do_render=True, out=OUT):
     stl = out / "stl"
     stl.mkdir(parents=True, exist_ok=True)
     rows, blades, hubs, problems = [], {}, {}, []
-    cone, theta = B.blade_coning_deg, B.theta_root_deg
+    cone, theta = B.blade_coning_deg, HUB_PITCH
 
     for n in sorted({d["cfg"].n_blades for d in DESIGNS.values()}):
         chk = check_hub_geometry(n, theta, cone)
