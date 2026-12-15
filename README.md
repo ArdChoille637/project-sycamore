@@ -78,6 +78,7 @@ Both are static pages served from `docs/` via GitHub Pages.
 | `04_cad/print_kit.py` | Printable half-scale drop-test kit for the morphology designs (blades + hubs as watertight mm STL in `04_cad/print/stl/`), with mass estimates and predicted descent and spin. |
 | `04_cad/drop_analysis.py` | Reads a drop-test log and compares each drop with the model at its weighed mass. Protocol: `04_cad/print/DROP_TEST.md`. |
 | `04_cad/hybrid_kit.py` | Full-size cicada × samara hybrid prototypes: thick hollow wings with internal bays, a cicada body with an electronics bay, and a printed mode mechanism (pitch switch or cone hinge). Print-ready STL and A1 plates in `04_cad/hybrid/`, with the design note `HYBRID.md`. |
+| `04_cad/species_kit.py` | Natural-shape samara prints: whole seeds of sycamore maple, Norway maple, white ash, tulip tree and two maple pairs, with outline, veins and nut from published measurements, enlarged and ballasted to the similar mass. STL, A1 plates and renders in `04_cad/species/`; drop protocol in `04_cad/print/DROP_TEST.md` § 8. |
 | `samara_teach.py` | Manim educational animation of the architecture, BEM, and boids. |
 
 > **Headline-geometry caveat (honest disclosure).** The downstream aero/dynamics modules

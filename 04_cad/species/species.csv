@@ -1,0 +1,7 @@
+species,name,mode,k,L_nat_mm,L_print_mm,area_nat_mm2,c_max_nat_mm,mass_nat_mg,Vd_nat,rpm_nat,x_cg_nat,x_cg_print,k_similar,mass_ratio,m_pla_g,ballast_g,total_g,pocket_mm3,pocket_lead_g,extent,watertight,Vd_sim,rpm_sim,Vd_bem,rpm_bem,Vd_bem_natural,I_spin
+acer_pseudoplatanus,"Sycamore maple (Acer pseudoplatanus), 'Sycamore A'",autorotation,3.25,44.7,145.3,499,15.42,232,0.97,857,0.28,0.2798,3.25,1,6.043,1.921,7.964,3293,21.74,145 × 50 × 15.1,True,1.749,475.4,1.751,599.1,0.9714,1.303e-05
+acer_platanoides,Norway maple (Acer platanoides),autorotation,4.25,56.5,240.1,480.6,10.14,102.4,1.1,777.3,0.285,0.2832,inf,1.441,11.33,0,11.33,8426,55.61,240 × 56 × 10.2,True,2.722,452.6,1.471,365.9,0.5944,4.929e-05
+fraxinus_americana,White ash (Fraxinus americana),rolling,4.75,35,166.2,186.7,9.274,39,1.31,4227,nan,0.3975,4.75,1.138,4.758,0,4.758,2046,13.5,166 × 44 × 9.3,True,3.046,2069,nan,nan,nan,1.106e-05
+liriodendron_tulipifera,Tulip tree (Liriodendron tulipifera),rolling,4.75,36,171,214.1,9.789,47,1.48,4808,nan,0.3442,4.75,1.103,5.555,0,5.555,2833,18.7,171 × 46 × 10.9,True,3.387,2317,nan,nan,nan,1.061e-05
+acer_pseudoplatanus_pair,Sycamore maple double samara (wings at 90°),pair,3.25,44.7,145.3,998,15.42,464,nan,nan,0.28,nan,3.25,1,11.12,4.809,15.93,6587,43.47,224 × 101 × 15.1,True,nan,nan,nan,nan,nan,3.508e-05
+acer_platanoides_pair,Norway maple double samara (wings at 180°),pair,2.75,56.5,155.4,961.3,10.14,204.8,nan,nan,0.285,nan,inf,2.046,8.177,0.5368,8.714,4379,28.9,297 × 36 × 6.6,True,nan,nan,1.614,543.7,nan,3.046e-05

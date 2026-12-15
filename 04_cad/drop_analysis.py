@@ -40,6 +40,16 @@ HYBRIDS = ("nymph", "tymbal", "tegmen")      # full-size prototypes from hybrid_
 def is_hybrid(design):
     return design.partition(":")[0] in HYBRIDS
 
+
+def is_species(design):
+    """Natural-shape samara prints from species_kit.py (e.g. acer_pseudoplatanus)."""
+    import species_kit as sk
+    return design in sk.SPECIES
+
+
+def known(design):
+    return design in pk.DESIGNS or is_hybrid(design) or is_species(design)
+
 TEMPLATE_COLS = [
     "date", "design", "drop_id", "scale", "blade_g", "hub_g", "ballast_g", "total_g",
     "temp_C", "elevation_m", "pressure_hPa", "release_height_m", "release", "release_rpm",
@@ -115,6 +125,8 @@ def model(row, meas):
     """Model prediction for this print, this mass, this air, this release."""
     if is_hybrid(row["design"]):
         return model_hybrid(row, meas)
+    if is_species(row["design"]):
+        return model_species(row, meas)
     d = pk.DESIGNS[row["design"]]
     scale = _num(row.get("scale"), 0.5)
     cfg_s = pk.scaled_cfg(d["cfg"], scale)
@@ -179,6 +191,57 @@ def model_hybrid(row, meas):
                 plate_full_m2=area_mm2 * 1e-6)
 
 
+def model_species(row, meas):
+    """A natural-shape samara print (species_kit.py). blade_g is the bare print, hub_g 0,
+    ballast_g what went in the nut pocket; scale is the print's k (blank: the kit's k).
+    Maples (and the 180° Norway pair) get the BEM release transient on their own outline;
+    the rolling samaras (ash, tulip tree) and the 90° pair are compared with the natural
+    seed's measured descent speed Froude-scaled to this print (constant speed: they
+    reach it within a few tens of centimetres)."""
+    import species_kit as sk
+    rho = pk.rho_air(_num(row.get("temp_C"), 20.0), _num(row.get("elevation_m"), 200.0),
+                     _num(row.get("pressure_hPa"), None) if row.get("pressure_hPa") else None)
+    k = _num(row.get("scale"))
+    dm = sk.drop_model(row["design"], k if k == k else None, meas["blade_g"], meas["m_g"], rho=rho)
+    m = meas["m_g"] * 1e-3
+    if dm["cfg"] is not None:
+        Om0 = _num(row.get("release_rpm"), 0.0) * 2 * np.pi / 60 if row.get("release_rpm") else 0.0
+        t_max = max(8.0, 3 * meas["t"][-1])
+        tr = pk.drop_trajectory(dm["cfg"], m, dm["I"], Om0=Om0, t_max=t_max)
+        while tr["h"][-1] < meas["h"][-1] and t_max < 120:
+            t_max *= 2
+            tr = pk.drop_trajectory(dm["cfg"], m, dm["I"], Om0=Om0, t_max=t_max)
+        if not np.isfinite(tr["Vd"]):
+            raise ValueError(f"the model finds no autorotation for {row['design']} at "
+                             f"{meas['m_g']:.1f} g")
+        if tr["h"][-1] < meas["h"][-1]:
+            raise ValueError("the model trajectory does not reach the lowest marker")
+        Vd, rpm_ss = tr["Vd"], tr["Om_eq"] * 60 / (2 * np.pi)
+    else:
+        if not np.isfinite(dm["V_sim"]):
+            raise ValueError(f"{row['design']}: no natural data and no model; log it for the "
+                             "record, nothing to compare with")
+        Vd, rpm_ss = dm["V_sim"], dm["rpm_sim"]
+        t = np.linspace(0.0, (meas["h"][-1] + 1.0) / Vd, 400)
+        tr = dict(t=t, h=Vd * t, Vz=np.full_like(t, Vd),
+                  Om=np.full_like(t, rpm_ss * 2 * np.pi / 60), Vd=Vd, Om_eq=rpm_ss * 2 * np.pi / 60)
+    t_pred = np.interp(meas["h"], tr["h"], tr["t"])
+    seg_pred = np.diff(meas["h"]) / np.diff(t_pred)
+    rpm_at = (np.interp(meas["t_spin"], tr["t"], tr["Om"]) * 60 / (2 * np.pi)
+              if meas["t_spin"] == meas["t_spin"] else np.nan)
+    return dict(rho=rho, Vd=Vd, scale=dm["k"], rpm_steady=rpm_ss, t_pred=t_pred,
+                seg_pred=seg_pred, v_bottom_pred=float(seg_pred[-1]), rpm_pred=rpm_at,
+                I_spin=dm["I"], sigma=meas["blade_g"] / dm["area_mm2"] * 1e3, traj=tr,
+                plate_full_m2=dm["area_mm2"] * 1e-6, V_sim=dm["V_sim"], species=dm["species"])
+
+
+def natural_projection(sp, k, m_g, v_meas):
+    """What a species print says about the natural seed: its measured speed carried back
+    down by the same similarity law (V ∝ √k √(m / m_nat k³)). Compare with sp.Vd."""
+    M = sp.mass * 1e-3 * k ** 3
+    return sp.mass * 1e-6, v_meas / np.sqrt(k) / np.sqrt(m_g / M)
+
+
 _FULL_CACHE = {}
 
 
@@ -205,9 +268,11 @@ def analyse(log_path, out_dir=None, plots=True):
                 and not r["design"].startswith("#")]
     res = []
     for row in rows:
-        if row["design"] not in pk.DESIGNS and not is_hybrid(row["design"]):
+        if not known(row["design"]):
+            import species_kit as sk
             print(f"skip drop {row.get('drop_id')}: unknown design {row['design']!r} "
-                  f"(one of {', '.join(pk.DESIGNS)})")
+                  f"(one of {', '.join(pk.DESIGNS)}, {', '.join(HYBRIDS)}, "
+                  f"{', '.join(sk.SPECIES)})")
             continue
         try:
             me = measure(row)
@@ -217,6 +282,9 @@ def analyse(log_path, out_dir=None, plots=True):
             continue
         if is_hybrid(row["design"]):                      # already full size
             m_full, vd_full = me["m_g"] * 1e-3, mo["Vd"]
+        elif is_species(row["design"]):                   # back to the natural seed
+            m_full, vd_full = natural_projection(mo["species"], mo["scale"], me["m_g"],
+                                                 me["v_bottom"])
         else:
             m_full, vd_full = full_size_projection(row["design"], mo["sigma"], mo["scale"])
         res.append(dict(row=row, me=me, mo=mo, m_full=m_full, vd_full=vd_full))
@@ -255,7 +323,7 @@ def _groups(res, gap_g=1.0):
     by = {}
     for r in res:
         row = r["row"]
-        key = (row["design"], _num(row.get("scale"), 0.5), (row.get("release") or "rest").strip())
+        key = (row["design"], r["mo"]["scale"], (row.get("release") or "rest").strip())
         by.setdefault(key, []).append(r)
     out = []
     for key, rs in sorted(by.items()):
@@ -295,7 +363,12 @@ def write_summary(res, out):
                  f"{np.mean([r['vd_full'] for r in rs]):.2f} |")
     L += ["", "Full-size columns: the full-size design with a wing as dense as the printed one "
           "(σ above), on the baseline 41.25 g payload. The morphology sweep assumed "
-          f"σ = 2.4 kg/m²; the printed half-scale plate is ≈1.4 kg/m² (tab included)."]
+          f"σ = 2.4 kg/m²; the printed half-scale plate is ≈1.4 kg/m² (tab included).",
+          "", "Natural-shape samaras (species_kit.py): 'model' is the BEM transient for the "
+          "maples and the Froude-scaled natural descent speed for ash, tulip tree and the "
+          "90° pair; the full-size columns instead give the natural seed's mass [mg as g÷1000] "
+          "and the natural V_d this drop implies (measured speed scaled back down by "
+          "√k·√(m/m_nat k³)). Compare that with the published V_d in species/SPECIES.md."]
     gaps = [r for r in res if r["me"]["mass_gap_g"] == r["me"]["mass_gap_g"]
             and abs(r["me"]["mass_gap_g"]) > 0.3]
     if gaps:
@@ -376,6 +449,34 @@ def selftest():
                          marker_times_s="", spin_frame_start=f"{100 + ts*fps - n_fr/2:.3f}",
                          spin_frame_end=f"{100 + ts*fps + n_fr/2:.3f}", spin_revs=f"{revs:.4f}",
                          stability=5, landing="flat", notes="synthetic"))
+    import species_kit as sk
+    for key, extra_g in (("acer_pseudoplatanus", 0.3), ("fraxinus_americana", 0.4)):
+        sp, c_max, k, part, info = sk.print_geometry(key)
+        V, F = pk._vf(part)
+        p_g = float(pk.mesh_report(V, F)["volume_mm3"] * sk.RHO_PLA)
+        m_g = sp.mass * 1e-3 * k ** 3 + extra_g
+        ballast = m_g - p_g
+        rho = pk.rho_air(20.0, 200.0)
+        dm = sk.drop_model(key, None, p_g, m_g, rho=rho)
+        if dm["cfg"] is not None:
+            tr = pk.drop_trajectory(dm["cfg"], m_g * 1e-3, dm["I"], t_max=30.0)
+        else:
+            t = np.linspace(0, 10, 2001)
+            tr = dict(t=t, h=dm["V_sim"] * t, Om=np.full_like(t, dm["rpm_sim"] * 2 * np.pi / 60))
+        t_m = np.interp(H0 - np.array(marks), tr["h"], tr["t"])
+        ts = t_m[-2] + 0.05
+        om = np.interp(ts, tr["t"], tr["Om"])
+        n_fr = 48
+        rows.append(dict(date="selftest", design=key, drop_id=f"S{len(rows)+1}", scale="",
+                         blade_g=f"{p_g:.4f}", hub_g=0, ballast_g=f"{ballast:.4f}", total_g="",
+                         temp_C=20, elevation_m=200, pressure_hPa="", release_height_m=H0,
+                         release="rest", release_rpm="", fps=fps, release_frame=100,
+                         markers_m=";".join(map(str, marks)),
+                         marker_frames=";".join(f"{100 + t * fps:.3f}" for t in t_m),
+                         marker_times_s="", spin_frame_start=f"{100 + ts*fps - n_fr/2:.3f}",
+                         spin_frame_end=f"{100 + ts*fps + n_fr/2:.3f}",
+                         spin_revs=f"{om / (2 * np.pi) * n_fr / fps:.4f}",
+                         stability=5, landing="flat", notes="synthetic"))
     with open(log, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=TEMPLATE_COLS)
         w.writeheader(); w.writerows(rows)
@@ -386,9 +487,16 @@ def selftest():
         rr = r["me"]["rpm"] / r["mo"]["rpm_pred"]
         good = abs(rv - 1) < 0.01 and abs(rr - 1) < 0.02
         ok &= good
+        if is_species(r["row"]["design"]):              # natural V_d must come back
+            sp = r["mo"]["species"]
+            if r["mo"]["V_sim"] == r["mo"]["V_sim"] and r["mo"].get("species").mode == "rolling":
+                good &= abs(r["vd_full"] / sp.Vd - 1) < 0.01
+            ok &= good
         print(f"selftest {r['row']['design']}: v ratio {rv:.4f}, rpm ratio {rr:.4f}, "
-              f"σ {r['mo']['sigma']:.2f} kg/m², full-size {r['m_full']*1e3:.0f} g → "
-              f"{r['vd_full']:.2f} m/s  {'PASS' if good else 'FAIL'}")
+              f"σ {r['mo']['sigma']:.2f} kg/m², "
+              + (f"natural seed {r['m_full']*1e6:.0f} mg → " if is_species(r['row']['design'])
+                 else f"full-size {r['m_full']*1e3:.0f} g → ")
+              + f"{r['vd_full']:.2f} m/s  {'PASS' if good else 'FAIL'}")
     print(f"selftest {'PASS' if ok else 'FAIL'}  (outputs in {out})")
     return ok
 

@@ -146,7 +146,7 @@ One row per drop in a copy of `drop_log_template.csv`:
 | column | what |
 |---|---|
 | `date`, `drop_id` | anything unique |
-| `design` | one of `baseline`, `twin`, `tri`, `quad`, `sycamoreA`, `optimum` |
+| `design` | one of `baseline`, `twin`, `tri`, `quad`, `sycamoreA`, `optimum`; a hybrid (`tymbal`, …); or a natural-shape samara (`acer_pseudoplatanus`, … see section 8) |
 | `scale` | 0.5 unless you regenerated the kit |
 | `blade_g`, `hub_g`, `ballast_g`, `total_g` | from section 2 (`total_g` may be left empty) |
 | `temp_C`, `elevation_m`, `pressure_hPa` | air; pressure is optional and wins over elevation |
@@ -193,6 +193,85 @@ How to read it:
 - **σ and the full-size projection** say whether a printed wing is light enough for the
   multi-blade designs to pay off. If σ comes in near 1.4 kg/m², the full-size baseline
   would weigh about 63 g and descend at about 2.65 m/s.
+
+## 8. Natural-shape samaras (`04_cad/species/`)
+
+`python 04_cad/species_kit.py` prints whole samaras instead of blades on a hub: one
+piece per seed, with the outline, leading-edge vein, fanned secondary veins and the
+seed nut of a real species, enlarged k times. Parts, masses and predictions are in
+[`../species/SPECIES.md`](../species/SPECIES.md); the natural numbers and their sources
+are listed there too.
+
+| print | species | flight | file | plate |
+|---|---|---|---|---|
+| `acer_pseudoplatanus` | sycamore maple ("Sycamore A", the seed the BEM is validated on) | autorotation | `stl/acer_pseudoplatanus.stl` | `3mf/plate_maples.3mf` |
+| `acer_platanoides` | Norway maple | autorotation | `stl/acer_platanoides.stl` | `3mf/plate_maples.3mf` |
+| `fraxinus_americana` | white ash | rolls about its span and precesses | `stl/fraxinus_americana.stl` | `3mf/plate_rolling.3mf` |
+| `liriodendron_tulipifera` | tulip tree | rolls and precesses | `stl/liriodendron_tulipifera.stl` | `3mf/plate_rolling.3mf` |
+| `acer_pseudoplatanus_pair` | sycamore double samara, wings at 90° | unknown | `stl/acer_pseudoplatanus_pair.stl` | `3mf/plate_sycamore_pair.3mf` |
+| `acer_platanoides_pair` | Norway double samara, wings at 180° | two-bladed rotor | `stl/acer_platanoides_pair.stl` | `3mf/plate_norway_pair.3mf` |
+
+**Print** flat, no supports, with the kit's A1 settings (0.12 mm Fine, 2 walls, 15 %
+gyroid). The membrane is 0.44 mm, which is exactly the 0.2 mm first layer plus two
+0.12 mm layers: don't change the first-layer height or the wing loses or gains a layer.
+Use a textured or glue-sticked plate and peel the wing off slowly; it is thin enough to
+crease.
+
+**Ballast** goes in the open well on top of the nut. Weigh the bare print (log it as
+`blade_g`, with `hub_g = 0`), then add lead shot, steel BBs or tungsten putty until the
+print weighs the `total` in SPECIES.md, cover the well with a strip of tape and weigh
+again (log the difference as `ballast_g`). For the maples that total also puts the
+centre of mass where the natural seed has it, about 28 % of the length from the nut end
+(Nave et al. 2021). Check it: the print should balance on a pencil laid across it at the
+`+` in its render. If it balances further out, add ballast; if closer to the nut, the
+print is nut-heavy and you should log it as it is.
+
+**Why that mass.** A real seed enlarged k times would weigh k³ times as much and fall √k
+times faster. The printed wing cannot be k times as thick as a real one, so the print
+gets the k³ mass from a thin wing plus ballast in the nut. For sycamore maple this works
+exactly at k = 3.25. Ash and tulip tree come out 10–14 % heavier than similar. The Norway
+maple seed is so light (0.21 kg/m² for the whole samara) that even the bare 0.44 mm wing
+is too heavy at any scale that fits the bed. Its print is 1.4 times similar and the 180°
+pair 2 times. The predictions use the weighed mass, so the comparison is still fair; just
+expect those prints to fall faster than the scaled-up seed.
+
+**Release.** Hold the print by the wing tip, nut down, and let go without pushing, as a
+seed leaves the tree (`release = rest`). Natural maple seeds start turning within the
+first metre or so. The BEM transient predicts a slower spin-up, as it does for the kit
+blades, so the maples' lower markers test that again. The ash and tulip-tree prints roll
+about their own long axis while the whole seed slowly precesses (Schaeffer & Dickerson
+2025). For `spin_revs` count the **roll** turns of a marked wing tip, not the precession.
+
+**Analysis** works as in section 7: `design` is the print name, `scale` can stay empty
+(it means the kit's k). For each drop, `drop_analysis.py` gives:
+- maples and the 180° pair: the BEM release transient on that print's own outline, at its
+  weighed mass and the day's air;
+- ash, tulip tree: the published natural descent speed and roll rate carried up to the
+  print's scale and mass by the same similarity law (no rotor model applies to rolling
+  samaras);
+- every species: the natural descent speed **implied** by the drop (measured speed
+  scaled back down by √k·√(m/m_nat k³)) in the full-size columns. If the print is a good
+  model of the seed, that number matches the published V_d in SPECIES.md. This is the
+  test of whether the printed shape is faithful enough.
+- the 90° pair has no prediction (no published data for intact pairs, which usually split
+  before they fall). Its drops are still worth logging; the analysis skips them.
+
+**What is faithful and what is not.**
+- Faithful: length and projected area of each species, from the cited papers; whole-seed
+  mass scaled by k³; centre of mass for the maples; the nut on the leading-edge side
+  (maple) or on the centre line (ash, tulip tree); a thick leading-edge vein; the angle
+  between the wings of a pair.
+- Calibrated, not measured: the outline curves. No digitised outline was available, so
+  each is a smooth curve (narrow neck, widest point, round or pointed tip) scaled until
+  its area matches the published area. Vein layout is illustrative.
+- Simplified: the wing is flat (natural wings are slightly cambered and, in European
+  ash, slightly twisted); the nut is a dome with a flat bottom; the membrane is uniform
+  where the natural one thins toward the trailing edge; the printed section is
+  flat-bottomed.
+- Model check before trusting it: the BEM reproduces the sycamore seed (0.97 m/s at
+  232 mg, as published) but gives 0.59 m/s for the Norway maple seed where Nave et al.
+  measured 1.10 m/s. For Norway maple, trust the similarity number; the drops will say
+  which is right.
 
 ## Caveats
 
