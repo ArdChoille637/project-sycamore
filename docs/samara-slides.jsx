@@ -252,7 +252,7 @@ function Slide01Title() {
       </div>
 
       <div style={{ position:'absolute', bottom:36, left:108, fontFamily:'IBM Plex Mono', fontSize:11, color:'oklch(0.32 0.08 150)', opacity:0.65, position:'absolute' }}>
-        Vision Brief · Draft v0.1 · June 2026 · Eastern Kentucky University
+        Vision Brief · Draft v0.1 · June 2026 · Independent research project
       </div>
     </SlideWrapper>
   );
@@ -1389,7 +1389,7 @@ function Slide20NextSteps() {
             <div style={{ fontFamily:'Cormorant Garamond, Georgia, serif', fontSize:22, color:DC.text, marginBottom:8 }}>Project Samara</div>
             <div style={{ ...S.label, color:DC.muted, lineHeight:1.5 }}>
               Vision Brief · Draft v0.1<br />
-              June 2026 · Eastern Kentucky University
+              June 2026 · Independent research project
             </div>
           </div>
         </div>

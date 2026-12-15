@@ -4,7 +4,7 @@
 ![Python](https://img.shields.io/badge/Python-scientific%20computing-3776AB?logo=python&logoColor=white)
 [![Research deck](https://img.shields.io/badge/research-deck-6f42c1)](https://ardchoille637.github.io/project-sycamore/)
 
-Simulation suite for an undergraduate research project (Eastern Kentucky University) on a
+Simulation suite for an independent research project on a
 **sycamore-biomimetic, bi-modal wildfire drone swarm** — a UAV swarm whose airframe mimics the
 autorotating maple/sycamore *samara*, operating in two modes (powered flight + passive autorotation
 descent) for wildfire detection and suppression.
