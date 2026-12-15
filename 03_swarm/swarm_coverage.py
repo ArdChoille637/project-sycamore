@@ -1,7 +1,7 @@
 """
-Agent-based swarm coverage simulation for Project Sycamore.
+Agent-based swarm coverage simulation for Project Samara.
 
-Models N Sycamore UAVs deployed over an active wildfire perimeter.
+Models N Samara UAVs deployed over an active wildfire perimeter.
 Each agent carries a thermal/optical sensor with a circular footprint.
 Agents maintain communication via a range-constrained mesh network.
 
@@ -101,7 +101,7 @@ sc = ax.scatter(agents[:,0], agents[:,1], s=60, zorder=5,
                 edgecolors='white', linewidths=0.8)
 ax.set_aspect('equal')
 ax.set(xlabel='Easting [m]', ylabel='Northing [m]',
-       title=f'Sycamore Swarm  —  N={N_UAV} UAVs, coverage={cov*100:.1f}%, '
+       title=f'Samara Swarm  —  N={N_UAV} UAVs, coverage={cov*100:.1f}%, '
              f'{"connected" if is_connected else "DISCONNECTED"}')
 ax.legend(loc='upper right', fontsize=8); ax.grid(alpha=0.3)
 plt.tight_layout()
@@ -128,7 +128,7 @@ cov_std  = np.array(cov_std)
 conn_frac = np.array(connected_frac)
 
 fig2, axes2 = plt.subplots(1, 2, figsize=(12, 4))
-fig2.suptitle('Sycamore Swarm  —  Coverage vs Fleet Size', fontsize=11)
+fig2.suptitle('Samara Swarm  —  Coverage vs Fleet Size', fontsize=11)
 
 axes2[0].plot(fleet_sizes, cov_mean*100, 'steelblue', lw=2)
 axes2[0].fill_between(fleet_sizes,

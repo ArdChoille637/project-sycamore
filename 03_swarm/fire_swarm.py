@@ -1,5 +1,5 @@
 """
-Project Sycamore — coupled fire ↔ swarm simulation.
+Project Samara — coupled fire ↔ swarm simulation.
 
 The Rothermel CA (02_fire/rothermel_ca.py) produces a fire arrival-time field
 T(x,y) over terrain. Here the swarm's patrol target is no longer a static
@@ -168,7 +168,7 @@ def build_figure(R):
     plt.style.use('dark_background')
     fig = plt.figure(figsize=(16, 9), facecolor='#0d1117')
     try:
-        fig.canvas.manager.set_window_title("Project Sycamore — Fire ↔ Swarm")
+        fig.canvas.manager.set_window_title("Project Samara — Fire ↔ Swarm")
     except Exception:
         pass
 

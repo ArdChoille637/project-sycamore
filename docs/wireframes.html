@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Project Sycamore — 3D Wireframe Lab</title>
+<title>Project Samara — 3D Wireframe Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -161,7 +161,7 @@
 <div id="viewport"></div>
 
 <div id="titleblk">
-  <div class="eyebrow">Project Sycamore · CFD/FEA Reference</div>
+  <div class="eyebrow">Project Samara · CFD/FEA Reference</div>
   <h1>3D Wireframe Lab</h1>
   <div class="sub">Biomimetic samara micro-flyer · procedural edge geometry · OBJ export</div>
 </div>
@@ -233,7 +233,7 @@
 
 <div id="hint"><b>drag</b> orbit · <b>scroll</b> zoom · <b>right-drag</b> pan</div>
 
-<script src="sycamore-3d.js"></script>
+<script src="samara-3d.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
 
@@ -255,7 +255,7 @@
     $('r-descent').textContent = s.descent + ' m/s';
   }
 
-  SycamoreLab.init($('viewport'), onReadout);
+  SamaraLab.init($('viewport'), onReadout);
 
   // config buttons
   document.querySelectorAll('.cfg').forEach((b) => {
@@ -263,7 +263,7 @@
       document.querySelectorAll('.cfg').forEach((x) => x.classList.remove('on'));
       b.classList.add('on');
       const c = b.dataset.cfg;
-      SycamoreLab.setConfig(c);
+      SamaraLab.setConfig(c);
       $('cfg-desc').textContent = CFG_DESC[c];
       // sync morph slider when preset changes it
       const presetMorph = { active:0, passive:100, morph:50, cutaway:100, skin:0 }[c];
@@ -276,39 +276,39 @@
   $('s-morph').addEventListener('input', (e) => {
     const v = +e.target.value;
     $('v-morph').textContent = v + '%';
-    SycamoreLab.setMorph(v / 100);
+    SamaraLab.setMorph(v / 100);
     // reflect that we are now in transition mode
     document.querySelectorAll('.cfg').forEach((x) => x.classList.toggle('on', x.dataset.cfg === 'morph'));
     $('cfg-desc').textContent = CFG_DESC.morph;
   });
   $('s-rpm').addEventListener('input', (e) => {
     $('v-rpm').textContent = e.target.value + ' rpm';
-    SycamoreLab.setRPM(+e.target.value);
+    SamaraLab.setRPM(+e.target.value);
   });
   $('s-counter').addEventListener('input', (e) => {
     $('v-counter').textContent = e.target.value + '%';
-    SycamoreLab.setCounter(+e.target.value);
+    SamaraLab.setCounter(+e.target.value);
   });
   $('s-descent').addEventListener('input', (e) => {
     const v = (+e.target.value / 10).toFixed(1);
     $('v-descent').textContent = v + ' m/s';
-    SycamoreLab.setDescent(+v);
+    SamaraLab.setDescent(+v);
   });
 
   // toggles
   $('t-play').addEventListener('click', (e) => {
-    const on = SycamoreLab.togglePlay();
+    const on = SamaraLab.togglePlay();
     e.target.classList.toggle('on', on);
     e.target.textContent = on ? '⏸ Animate' : '▶ Paused';
   });
   $('t-labels').addEventListener('click', (e) => {
-    e.target.classList.toggle('on', SycamoreLab.toggleLabels());
+    e.target.classList.toggle('on', SamaraLab.toggleLabels());
   });
   $('t-trace').addEventListener('click', (e) => {
-    e.target.classList.toggle('on', SycamoreLab.toggleTrace());
+    e.target.classList.toggle('on', SamaraLab.toggleTrace());
   });
-  $('t-reset').addEventListener('click', () => SycamoreLab.resetView());
-  $('export').addEventListener('click', () => SycamoreLab.exportOBJ());
+  $('t-reset').addEventListener('click', () => SamaraLab.resetView());
+  $('export').addEventListener('click', () => SamaraLab.exportOBJ());
 </script>
 
 </body>

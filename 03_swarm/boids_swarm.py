@@ -1,5 +1,5 @@
 """
-Modern Boids swarm — Project Sycamore wildfire UAV patrol.
+Modern Boids swarm — Project Samara wildfire UAV patrol.
 
 Each drone i has position x_i ∈ ℝ² and velocity v_i ∈ ℝ².
 All state is local: a drone only observes neighbors within R_PERC.
@@ -276,7 +276,7 @@ ax_main.set_aspect('equal')
 ax_main.set_xlim(-lim, lim); ax_main.set_ylim(-lim * 0.65, lim * 0.65)
 ax_main.set_xlabel('East [m]', color=TC, fontsize=9)
 ax_main.set_ylabel('North [m]', color=TC, fontsize=9)
-ax_main.set_title('Project Sycamore — Boids Swarm', color='white', fontsize=10)
+ax_main.set_title('Project Samara — Boids Swarm', color='white', fontsize=10)
 
 ax_main.plot(PERIM[:, 0], PERIM[:, 1], color='#ef5350', lw=1.5, alpha=0.7, zorder=1)
 ax_main.fill(PERIM[:, 0], PERIM[:, 1], color='#ef5350', alpha=0.08, zorder=0)

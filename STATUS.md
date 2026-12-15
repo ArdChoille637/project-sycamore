@@ -1,4 +1,4 @@
-# Project Sycamore — status & resume point
+# Project Samara — status & resume point
 
 **Last updated:** 2026-12-13 · **Phase:** 1 (single-vehicle aero) *complete*; swarm passive half
 *done*; CAD airframe scaffold and research deck *shipped*; Unreal renders *in research (unmerged)*

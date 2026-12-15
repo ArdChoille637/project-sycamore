@@ -1,5 +1,5 @@
 """
-Project Sycamore — Apple-Silicon performance-core tuning.
+Project Samara — Apple-Silicon performance-core tuning.
 
 On the M1 Pro (8 performance + 2 efficiency cores) the dominant scheduling fact is:
 work placed on the *efficiency* cores runs 8–27× slower (measured: BLAS matmul

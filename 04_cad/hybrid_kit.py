@@ -1,5 +1,5 @@
 """
-Cicada × samara hybrid prototypes, full size — Project Sycamore, 04_cad.
+Cicada × samara hybrid prototypes, full size — Project Samara, 04_cad.
 
 The drop-test kit (print_kit.py) flies thin flat plates (0.8–1.6 mm): right for
 checking the BEM, but with no room inside for anything. These prototypes trade
@@ -1259,7 +1259,7 @@ def run(do_predict=True, do_render=True, only=None, out=OUT):
                 nm = "wing_panel"
                 panel_written = True
             V, F = _vf(man)
-            sw.write_binary_stl(out / "stl" / f"{nm}.stl", V, F, name=f"sycamore hybrid {nm} mm", units=1.0)
+            sw.write_binary_stl(out / "stl" / f"{nm}.stl", V, F, name=f"samara hybrid {nm} mm", units=1.0)
             results["parts"][nm] = dict(rep=report(man), ovh=overhang_area(man))
         results["info"][name] = dict(masses=masses, geo=built["geo"], pinfo=built["pinfo"],
                                      cavity_cm3=built["binfo"]["cavity_cm3"],

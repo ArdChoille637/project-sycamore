@@ -120,7 +120,7 @@ def rothermel_ros(fuel, M, U_ftmin, slope_deg=0.0):
 
 # ── Plot 1: ROS vs wind speed for five fuel models ─────────────────────────
 fig, axes = plt.subplots(1, 2, figsize=(12, 5))
-fig.suptitle('Rothermel (1972) Fire Spread Model  —  Project Sycamore', fontsize=11)
+fig.suptitle('Rothermel (1972) Fire Spread Model  —  Project Samara', fontsize=11)
 
 wind_ms   = np.linspace(0, 15, 60)           # m/s
 wind_ftmin = wind_ms * MS_TO_FTMIN

@@ -1,6 +1,6 @@
 #!/usr/bin/env ~/ds/bin/python
 """
-Project Sycamore — Live Simulation Dashboard
+Project Samara — Live Simulation Dashboard
 
 Animated window showing three simulation tracks running simultaneously:
   Left  : BEM autorotation — mass sweep results revealed as they compute
@@ -156,7 +156,7 @@ else:
 # ═══════════════════════════════════════════════════════════════════════════
 DARK, PANEL, TC = '#0d1117', '#161b22', '#c9d1d9'
 fig = plt.figure(figsize=(17, 9), facecolor=DARK)
-fig.suptitle('  Project Sycamore — Live Simulation Dashboard',
+fig.suptitle('  Project Samara — Live Simulation Dashboard',
              color='white', fontsize=13, fontweight='bold',
              x=0.02, ha='left', y=0.98)
 

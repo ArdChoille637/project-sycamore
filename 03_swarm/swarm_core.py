@@ -1,5 +1,5 @@
 """
-Project Sycamore — 3D swarm physics core (backend-free).
+Project Samara — 3D swarm physics core (backend-free).
 
 Two interchangeable implementations of the same 3-D boids step:
   * `step_np`  — NumPy reference (CPU), the ground-truth definition of the model.

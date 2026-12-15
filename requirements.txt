@@ -23,5 +23,5 @@ control          # 01_aero/samara_bem.py
 # CAD: printable drop-test kit (04_cad/print_kit.py) — boolean ops for the hub
 manifold3d
 
-# Optional: educational animation (sycamore_teach.py)
+# Optional: educational animation (samara_teach.py)
 # manim

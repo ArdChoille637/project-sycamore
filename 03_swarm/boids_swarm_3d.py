@@ -1,5 +1,5 @@
 """
-Project Sycamore — 3D Swarm Simulation (matplotlib Axes3D)
+Project Samara — 3D Swarm Simulation (matplotlib Axes3D)
 
 Physics  : 3-D boids with altitude hold  (see swarm_core.py)
   XZ forces : separation · alignment · fire tracking · arc-index spread · tangential patrol
@@ -125,7 +125,7 @@ def build_figure(tp, tv, tc):
     plt.style.use('dark_background')
     fig = plt.figure(figsize=(16, 9), facecolor='#0d1117')
     try:
-        fig.canvas.manager.set_window_title("Project Sycamore — 3D Swarm (N=%d)" % N_DRONES)
+        fig.canvas.manager.set_window_title("Project Samara — 3D Swarm (N=%d)" % N_DRONES)
     except Exception:
         pass
 

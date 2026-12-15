@@ -1,5 +1,5 @@
 """
-Airframe-morphology variety sweep — Project Sycamore.
+Airframe-morphology variety sweep — Project Samara.
 
 Tests how the samara airframe's SHAPE changes its passive (autorotating)
 performance, using the existing Phase-1 physics unchanged:
@@ -417,7 +417,7 @@ def figure(rows, mode, path):
     ax.set_aspect('equal'); ax.axis('off'); ax.set_title('named planforms (cm, to scale)')
     for ax in axs[k + 3:]:
         ax.axis('off')
-    fig.suptitle(f'Sycamore airframe-morphology sweep (mass {mode}) — V_d (blue, x = flagged), '
+    fig.suptitle(f'Samara airframe-morphology sweep (mass {mode}) — V_d (blue, x = flagged), '
                  f'RPM (orange); dotted = baseline', fontsize=12)
     plt.tight_layout()
     plt.savefig(path, dpi=120, bbox_inches='tight')

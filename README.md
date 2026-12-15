@@ -1,4 +1,4 @@
-# Project Sycamore — biomimetic wildfire drone-swarm simulations
+# Project Samara — biomimetic wildfire drone-swarm simulations
 
 [![MIT License](https://img.shields.io/github/license/ArdChoille637/project-sycamore)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-scientific%20computing-3776AB?logo=python&logoColor=white)
@@ -9,9 +9,9 @@ Simulation suite for an undergraduate research project (Eastern Kentucky Univers
 autorotating maple/sycamore *samara*, operating in two modes (powered flight + passive autorotation
 descent) for wildfire detection and suppression.
 
-Project Sycamore is named for Sycamore Park, where the idea for the project began. The park's
-maples provided the samara-flight inspiration; the project name honors the place, while the
-biomimetic flight model is based on maple samaras.
+Project Samara is named for the samara, the winged seed whose autorotating flight the airframe
+copies. It was first called Project Sycamore, after Sycamore Park, where the idea for the project
+began; the park's maples provided the samara-flight inspiration.
 
 The code models the system end to end: single-vehicle **autorotation aerodynamics**, **wildfire
 spread** over real landscapes, a **3-D swarm** that patrols and tracks a live fire, and the
@@ -28,7 +28,7 @@ Current status, open decisions and next tasks: **[STATUS.md](STATUS.md)**.
 
 ## Presentation & wireframes
 
-- **[Research deck](https://ardchoille637.github.io/project-sycamore/)** — the Project Sycamore bimodal biomimetic wildfire-drone research deck (source: [`docs/index.html`](docs/index.html)).
+- **[Research deck](https://ardchoille637.github.io/project-sycamore/)** — the Project Samara bimodal biomimetic wildfire-drone research deck (source: [`docs/index.html`](docs/index.html)).
 - **[3D wireframes viewer](https://ardchoille637.github.io/project-sycamore/wireframes.html)** — interactive airframe wireframes (source: [`docs/wireframes.html`](docs/wireframes.html)).
 
 Both are static pages served from `docs/` via GitHub Pages.
@@ -78,7 +78,7 @@ Both are static pages served from `docs/` via GitHub Pages.
 | `04_cad/print_kit.py` | Printable half-scale drop-test kit for the morphology designs (blades + hubs as watertight mm STL in `04_cad/print/stl/`), with mass estimates and predicted descent and spin. |
 | `04_cad/drop_analysis.py` | Reads a drop-test log and compares each drop with the model at its weighed mass. Protocol: `04_cad/print/DROP_TEST.md`. |
 | `04_cad/hybrid_kit.py` | Full-size cicada × samara hybrid prototypes: thick hollow wings with internal bays, a cicada body with an electronics bay, and a printed mode mechanism (pitch switch or cone hinge). Print-ready STL and A1 plates in `04_cad/hybrid/`, with the design note `HYBRID.md`. |
-| `sycamore_teach.py` | Manim educational animation of the architecture, BEM, and boids. |
+| `samara_teach.py` | Manim educational animation of the architecture, BEM, and boids. |
 
 > **Headline-geometry caveat (honest disclosure).** The downstream aero/dynamics modules
 > (`samara_1rev`, `samara_prop`, `samara_transient`, `samara_mass`) and all headline numbers

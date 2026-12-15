@@ -1,5 +1,5 @@
 """
-Powered-mode propeller aero — Project Sycamore Phase-1.
+Powered-mode propeller aero — Project Samara Phase-1.
 
 The active mode is a single **nose propeller** that provides thrust for hover,
 climb, and horizontal displacement before the craft cuts power and transitions
@@ -109,7 +109,7 @@ def report(m_kg=0.075, D_p=0.10, FM=0.65, f_prop_max=0.49):
     c = climb_disk(W, 1.0, D_p, FM)               # 1 m/s climb
     rows, m_budget_g, _ = sweep(m_kg, FM, f_prop_max)
 
-    print(f"\n{'='*68}\n  Powered-mode propeller aero — Sycamore active mode\n{'='*68}")
+    print(f"\n{'='*68}\n  Powered-mode propeller aero — Samara active mode\n{'='*68}")
     print(f"  craft: m={m_kg*1000:.0f} g, W={W:.3f} N, ρ={RHO} kg/m³, FM={FM}")
 
     print(f"\n  P1/P2 — hover at D_p={D_p*100:.0f} cm (A_p={h['A_p']*1e3:.1f}e-3 m²):")

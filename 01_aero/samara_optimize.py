@@ -1,5 +1,5 @@
 """
-Wing-geometry optimization for stable autorotation — Project Sycamore Phase-1
+Wing-geometry optimization for stable autorotation — Project Samara Phase-1
 Wave 3.
 
 Delivers the "optimize wing geometry ... for stable autorotation" clause of the
@@ -172,7 +172,7 @@ if __name__ == '__main__':
     # ── figure: V_d design map (Ro × pitch) + feasible band + Pareto ──
     rossby_axis = G['rossby'][0, :]
     fig, ax = plt.subplots(1, 2, figsize=(13, 4.6))
-    fig.suptitle('Sycamore wing-geometry optimisation (Ro∈[3,4] stable-LEV / valid-strip-theory band)', fontsize=10.5)
+    fig.suptitle('Samara wing-geometry optimisation (Ro∈[3,4] stable-LEV / valid-strip-theory band)', fontsize=10.5)
 
     Vd = np.ma.masked_invalid(G['Vd'])
     cf = ax[0].contourf(rossby_axis, thetas, Vd, levels=14, cmap='viridis')

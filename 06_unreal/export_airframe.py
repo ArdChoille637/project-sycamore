@@ -1,12 +1,12 @@
 """
-Export the parametric Sycamore airframe (04_cad) as OBJ files Unreal can import.
+Export the parametric Samara airframe (04_cad) as OBJ files Unreal can import.
 
 Unreal's Interchange importer reads OBJ, glTF and FBX but not STL, so this is
 the bridge from 04_cad to the Unreal project. One OBJ per part, in Unreal units
 (cm, left-handed, Z up) via unreal_frame.to_unreal().
 
 Run:  ~/sycamore-cad-env/bin/python 06_unreal/export_airframe.py
-Out:  06_unreal/output/airframe/sycamore_baseline_<part>.obj
+Out:  06_unreal/output/airframe/samara_baseline_<part>.obj
 """
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def obj_geometry(V, F):
 
 def write_obj(path, V, F, name):
     with open(path, "w", encoding="ascii") as fh:
-        fh.write(f"# Project Sycamore airframe part '{name}' - cm, right-handed, Z up "
+        fh.write(f"# Project Samara airframe part '{name}' - cm, right-handed, Z up "
                  f"(Unreal's OBJ importer negates Y on import)\n")
         fh.write(f"o {name}\n")
         for x, y, z in V:
@@ -66,7 +66,7 @@ def main():
         ok = vol_cm3 > 0 and np.isclose(vol_cm3, vol_m3 * 1e6, rtol=1e-9)
         Vo, Fo = obj_geometry(V, F)
         ok = ok and sw._signed_volume(Vo, Fo) > 0
-        path = OUT / f"sycamore_baseline_{name}.obj"
+        path = OUT / f"samara_baseline_{name}.obj"
         write_obj(path, Vo, Fo, name)
         lo, hi = Vu.min(axis=0), Vu.max(axis=0)
         expected[name] = {"min": [round(float(v), 2) for v in lo], "max": [round(float(v), 2) for v in hi]}

@@ -1,5 +1,5 @@
 """
-Project Sycamore — 3-D D3Q19 Lattice-Boltzmann on Apple-Silicon (MLX/Metal).
+Project Samara — 3-D D3Q19 Lattice-Boltzmann on Apple-Silicon (MLX/Metal).
 
 The keystone for "4-D" (3-D space + time) simulation: a fully GPU-resident,
 time-stepping 3-D CFD core. State lives in unified memory and never returns to

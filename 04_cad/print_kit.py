@@ -1,5 +1,5 @@
 """
-Printable drop-test kit for the Sycamore airframe morphologies — Project Sycamore, 04_cad.
+Printable drop-test kit for the Samara airframe morphologies — Project Samara, 04_cad.
 
 Turns the morphology sweep's named designs (01_aero/samara_morphology.py) into
 print-ready STL parts for hand-dropped scale tests, and predicts what each print
@@ -348,7 +348,7 @@ def build(scale, do_predict=True, do_render=True, out=OUT):
         rep = mesh_report(V, F)
         # STL sits on the bed (bottom at z = 0); the model keeps the rotor-plane frame
         sw.write_binary_stl(stl / f"hub_{n}blade.stl", V - [0.0, 0.0, HUB_Z[0]], F,
-                            name=f"sycamore hub {n}-blade mm", units=1.0)
+                            name=f"samara hub {n}-blade mm", units=1.0)
         hubs[n] = dict(VF=(V, F), rep=rep, chk=chk, m_est=est_mass_g(rep, INFILL_HUB))
         if not (rep["watertight"] and chk["ok"]):
             problems.append(f"hub_{n}blade: watertight={rep['watertight']} {chk}")
@@ -357,7 +357,7 @@ def build(scale, do_predict=True, do_render=True, out=OUT):
         cfg_s = scaled_cfg(DESIGNS[key]["cfg"], scale)
         V, F = _vf(blade_part(cfg_s))
         rep = mesh_report(V, F)
-        sw.write_binary_stl(stl / f"blade_{key}.stl", V, F, name=f"sycamore blade {key} mm",
+        sw.write_binary_stl(stl / f"blade_{key}.stl", V, F, name=f"samara blade {key} mm",
                             units=1.0)
         r, c = blade_stations(cfg_s)
         blades[key] = dict(VF=(V, F), rep=rep, m_est=est_mass_g(rep, 1.0),
@@ -454,7 +454,7 @@ def write_3mf(path, objects):
     model = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<model unit="millimeter" xml:lang="en-US" '
              'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">',
-             '<metadata name="Title">Project Sycamore drop-test kit</metadata>',
+             '<metadata name="Title">Project Samara drop-test kit</metadata>',
              '<resources>']
     build = ['<build>']
     for i, (name, V, F) in enumerate(objects, start=1):

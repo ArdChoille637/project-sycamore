@@ -1,5 +1,5 @@
 """
-Project Sycamore — Manim Educational Animation
+Project Samara — Manim Educational Animation
 
 Teaches the simulation science top-down:
   Top level : the physical problem
@@ -14,13 +14,13 @@ Scenes
   S4_Boids          – modern Boids local rules, equations, live simulation
 
 Render (start with low quality for fast iteration):
-  ~/ds/bin/manim -pql sycamore_teach.py S1_Title
-  ~/ds/bin/manim -pql sycamore_teach.py S2_Architecture
-  ~/ds/bin/manim -pql sycamore_teach.py S3_BEM
-  ~/ds/bin/manim -pql sycamore_teach.py S4_Boids
+  ~/ds/bin/manim -pql samara_teach.py S1_Title
+  ~/ds/bin/manim -pql samara_teach.py S2_Architecture
+  ~/ds/bin/manim -pql samara_teach.py S3_BEM
+  ~/ds/bin/manim -pql samara_teach.py S4_Boids
 
 Render all at medium quality (≈ 5 min):
-  ~/ds/bin/manim -pqm sycamore_teach.py S1_Title S2_Architecture S3_BEM S4_Boids
+  ~/ds/bin/manim -pqm samara_teach.py S1_Title S2_Architecture S3_BEM S4_Boids
 """
 
 from manim import *
@@ -63,7 +63,7 @@ def box(content, stroke_color=WHITE, fill_color=None, pad=0.25):
 class S1_Title(Scene):
     """Title card — ~14 s."""
     def construct(self):
-        title = Text("Project Sycamore", font_size=58, color=C_BLUE)
+        title = Text("Project Samara", font_size=58, color=C_BLUE)
         sub   = Text("A Top-Down Guide to the Simulation Science",
                      font_size=24, color=WHITE).next_to(title, DOWN, buff=0.5)
 

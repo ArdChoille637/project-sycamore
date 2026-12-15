@@ -1,5 +1,5 @@
 """
-Build a self-contained interactive 3-D viewer for the Sycamore airframe.
+Build a self-contained interactive 3-D viewer for the Samara airframe.
 
 Writes 04_cad/output/viewer_baseline.html with the meshes embedded as JSON and
 three.js loaded from a CDN (orbit, per-part toggles, wireframe toggle, key numbers).
@@ -17,7 +17,7 @@ import samara_wireframe as sw
 PARTS = ("blade", "root", "boss", "pod", "core")
 COLOURS = {"blade": "#2b8a5f", "root": "#7a8a96", "boss": "#9aa5ad", "pod": "#c0572b", "core": "#3b6fb6"}
 
-HTML = """<title>Sycamore airframe — baseline (3-D)</title>
+HTML = """<title>Samara airframe — baseline (3-D)</title>
 <style>
  html,body{margin:0;height:100%;background:#f4f6f5;font:13px/1.4 system-ui,sans-serif;color:#1d2a24}
  #wrap{position:relative;height:100%}
@@ -38,7 +38,7 @@ HTML = """<title>Sycamore airframe — baseline (3-D)</title>
 </script>
 <div id="wrap">
 <div id="panel">
- <h1>Sycamore airframe — baseline</h1>
+ <h1>Samara airframe — baseline</h1>
  <div class="sub">Samara wing, root, boss and envelope parts · metres in the model, mm in the table</div>
  <div id="toggles"></div>
  <label><input type="checkbox" id="wire"> show wireframe</label>

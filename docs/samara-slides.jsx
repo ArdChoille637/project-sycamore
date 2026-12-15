@@ -1,4 +1,4 @@
-// sycamore-slides.jsx — Slide content components for Project Sycamore
+// samara-slides.jsx — Slide content components for Project Samara
 
 const S = {
   slide: {
@@ -82,7 +82,7 @@ function Corner({ text }) {
       position: 'absolute', top: 36, right: 60,
       fontFamily: 'IBM Plex Mono', fontSize: 10,
       color: DC.muted, opacity: 0.45, letterSpacing: '0.1em',
-    }}>PROJECT SYCAMORE</div>
+    }}>PROJECT SAMARA</div>
   );
 }
 
@@ -226,7 +226,7 @@ function Slide01Title() {
         <div style={{ ...S.tag, color:'oklch(0.32 0.12 148)', fontSize:13 }}>A Vision for Persistent Wildfire Intelligence</div>
         <h1 style={{ ...S.h1, fontSize:86, color:'oklch(0.18 0.10 148)', textShadow:'0 2px 12px oklch(0.70 0.06 180 / 0.3)' }}>
           Project<br />
-          <span style={{ color:'oklch(0.24 0.13 148)' }}>Sycamore</span>
+          <span style={{ color:'oklch(0.24 0.13 148)' }}>Samara</span>
         </h1>
         <div style={{ ...S.body, fontSize:24, color:'oklch(0.20 0.10 148)', marginBottom:48, maxWidth:720 }}>
           A Biomimetic Morphing-Wing UAV for Persistent Wildfire<br />
@@ -317,7 +317,7 @@ function Slide03Nature() {
             </em>
             {' '}— the sycamore seed — achieves stable, unpowered descent via
             a single autorotating wing. The seed's "failure state" (falling) is its
-            functional state (dispersal). Project Sycamore replicates this with a
+            functional state (dispersal). Project Samara replicates this with a
             morphing fixed-wing UAV that <em>folds into</em> the samara shape.
           </div>
 
@@ -351,7 +351,7 @@ function Slide03Nature() {
         <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:20 }}>
           <DroneTopView size={340} />
           <div style={{ ...S.label, textAlign:'center', opacity:0.6 }}>
-            Project Sycamore — top view<br />
+            Project Samara — top view<br />
             single-wing monopteron concept
           </div>
         </div>
@@ -809,7 +809,7 @@ function Slide22PSP() {
       temp: '1,371 °C front face',
       color: DC.amber,
       icon: '◈',
-      relevance: 'Regulates solar absorption — analogous to Sycamore outer emissive coating controlling peak dT/dt seen by pyroelectric layer',
+      relevance: 'Regulates solar absorption — analogous to Samara outer emissive coating controlling peak dT/dt seen by pyroelectric layer',
     },
     {
       label: 'C/C COMPOSITE FACESHEETS',
@@ -817,7 +817,7 @@ function Slide22PSP() {
       temp: '1,370 → 316 °C gradient',
       color: DC.muted,
       icon: '▦',
-      relevance: 'Fire-hardened structural skin — direct precedent for Sycamore\'s CMC outer airframe layer',
+      relevance: 'Fire-hardened structural skin — direct precedent for Samara\'s CMC outer airframe layer',
     },
     {
       label: 'CARBON FOAM CORE (ULTRAMET)',
@@ -825,7 +825,7 @@ function Slide22PSP() {
       temp: '316 °C → 29 °C',
       color: DC.green,
       icon: '⬡',
-      relevance: 'Thermal attenuation buffer — same principle as Sycamore\'s CMC substrate protecting PVDF-TrFE from exceeding Curie temperature',
+      relevance: 'Thermal attenuation buffer — same principle as Samara\'s CMC substrate protecting PVDF-TrFE from exceeding Curie temperature',
     },
     {
       label: '6-POINT STRUCTURAL ISOLATION',
@@ -833,7 +833,7 @@ function Slide22PSP() {
       temp: 'Instruments: ~29 °C',
       color: DC.slate,
       icon: '✦',
-      relevance: 'Contact-minimised mount — mirrors Sycamore\'s decoupled core gimbal that thermally isolates avionics from the hot airframe',
+      relevance: 'Contact-minimised mount — mirrors Samara\'s decoupled core gimbal that thermally isolates avionics from the hot airframe',
     },
   ];
 
@@ -887,7 +887,7 @@ function Slide22PSP() {
                   </div>
                   <div style={{ ...S.body, fontSize:13, color:DC.muted, marginBottom:5, lineHeight:1.45 }}>{l.sub}</div>
                   <div style={{ fontFamily:'IBM Plex Mono', fontSize:11, color:DC.text, lineHeight:1.4 }}>
-                    <span style={{ color:DC.green, fontWeight:600 }}>→ Sycamore: </span>{l.relevance}
+                    <span style={{ color:DC.green, fontWeight:600 }}>→ Samara: </span>{l.relevance}
                   </div>
                 </div>
               </div>
@@ -1042,7 +1042,7 @@ function Slide13Laser() {
             <circle cx="150" cy="215" r="40" fill={DC.card} stroke={DC.green} strokeWidth="1.8" />
             <circle cx="150" cy="215" r="18" fill={DC.surface} stroke={DC.slate} strokeWidth="1.2" />
             <circle cx="150" cy="215" r="8" fill={DC.slate} opacity="0.7" />
-            <text x="150" y="270" textAnchor="middle" fill={DC.green} fontSize="10" fontFamily="IBM Plex Mono">SYCAMORE UAV</text>
+            <text x="150" y="270" textAnchor="middle" fill={DC.green} fontSize="10" fontFamily="IBM Plex Mono">SAMARA UAV</text>
             <text x="150" y="283" textAnchor="middle" fill={DC.muted} fontSize="9" fontFamily="IBM Plex Mono">laser receiver topside</text>
             {/* Fire below */}
             <path d="M20,340 C60,310 100,345 140,315 C165,300 190,340 220,320 C245,305 270,338 280,330 L280,370 L20,370Z"
@@ -1386,7 +1386,7 @@ function Slide20NextSteps() {
           </div>
           <div style={{ ...S.card, textAlign:'center', padding:'28px 24px' }}>
             <div style={{ fontFamily:'Cormorant Garamond, Georgia, serif', fontSize:42, fontWeight:600, color:DC.green, lineHeight:1, marginBottom:12 }}>🍁</div>
-            <div style={{ fontFamily:'Cormorant Garamond, Georgia, serif', fontSize:22, color:DC.text, marginBottom:8 }}>Project Sycamore</div>
+            <div style={{ fontFamily:'Cormorant Garamond, Georgia, serif', fontSize:22, color:DC.text, marginBottom:8 }}>Project Samara</div>
             <div style={{ ...S.label, color:DC.muted, lineHeight:1.5 }}>
               Vision Brief · Draft v0.1<br />
               June 2026 · Eastern Kentucky University
