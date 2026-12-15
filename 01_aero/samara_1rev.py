@@ -1,5 +1,5 @@
 """
-Single-wing 1-per-rev (1/rev) dynamics — Project Sycamore Phase-1.
+Single-wing 1-per-rev (1/rev) dynamics — Project Samara Phase-1.
 
 A samara is a *single* wing spinning at Ω about its CG, so — unlike a balanced
 multi-blade rotor — it carries a once-per-revolution (1/rev) asymmetry. This is
@@ -92,7 +92,7 @@ def one_rev(cfg, m_kg=0.075, mass=None, blur_tol_mrad=5.0, g_budget=1.0):
                 I_spin=I_spin, I_t=I_t)
 
 
-def report(cfg, m_kg=0.075, mass=None, title='Sycamore device (samara-realistic)'):
+def report(cfg, m_kg=0.075, mass=None, title='Samara device (samara-realistic)'):
     d = one_rev(cfg, m_kg, mass)
     print(f"\n{'═'*64}\n  Single-wing 1/rev dynamics — {title}\n{'═'*64}")
     print(f"  equilibrium: V_d={d['Vd']:.2f} m/s,  Ω={d['spin_rpm']:.0f} RPM = "

@@ -1,5 +1,5 @@
 """
-Drop-test analysis — compare measured scale drops with the Sycamore simulation.
+Drop-test analysis — compare measured scale drops with the Samara simulation.
 
 Reads a drop log (template: 04_cad/print/drop_log_template.csv, protocol:
 04_cad/print/DROP_TEST.md), and for every drop:

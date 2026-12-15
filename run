@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project Sycamore performance launcher — P-core scheduling + optimal Accelerate
+# Project Samara performance launcher — P-core scheduling + optimal Accelerate
 # threads. Usage:  ./run 02_fire/fire_real.py [args...]
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Interpreter: $SYC_PY if set, else the author's ~/ds venv if present, else the

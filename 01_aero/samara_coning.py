@@ -1,6 +1,6 @@
 """
 Blade-coning designs: built-in (fixed) cone vs free hinge vs flexing blade —
-Project Sycamore.
+Project Samara.
 
 `samara_bem.Config.blade_coning_deg` (β) has so far been a fixed input (10°).
 Physically there are two ways a wing gets its cone:

@@ -1,4 +1,4 @@
-// sycamore-geo.js — parametric wireframe geometry for Project Sycamore
+// samara-geo.js — parametric wireframe geometry for Project Samara
 // Pure edge-only line geometry, CAD/CFD-reference style. Units: millimetres.
 import * as THREE from 'three';
 

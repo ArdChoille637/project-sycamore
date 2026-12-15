@@ -1,5 +1,5 @@
 """
-Blade-element model for samara autorotation — Project Sycamore.
+Blade-element model for samara autorotation — Project Samara.
 
 Solves for the steady autorotation equilibrium (descent rate V_d and rotation
 rate Ω) of a single-wing rotating UAV, the aerodynamic proof-of-concept for the
@@ -357,7 +357,7 @@ def report(cfg, m0=0.075):
 
 
 # ── Configurations: samara-realistic headline + legacy 35°/20° ────────────
-SAMARA = Config(name='Sycamore device — samara-realistic (HEADLINE)',
+SAMARA = Config(name='Samara device — samara-realistic (HEADLINE)',
                 R=0.30, c_root=0.08, c_tip=0.03,
                 theta_root_deg=-2.6, theta_tip_deg=-2.6,  # real Sycamore-A pitch
                 alpha_sign=+1.0, cl_alpha=5.3, cd0=0.025)
@@ -375,7 +375,7 @@ SAMARA = Config(name='Sycamore device — samara-realistic (HEADLINE)',
 # flow-state-dependent angle, so its "equilibrium" solves an inconsistent model.
 # Run honestly at α=θ+φ the 35°/20° geometry would NOT autorotate (consistent
 # with the negative-pitch finding). Kept only to show the old number.
-LEGACY = Config(name='Sycamore device — LEGACY 35°/20° (DEPRECATED wrong-convention artifact)',
+LEGACY = Config(name='Samara device — LEGACY 35°/20° (DEPRECATED wrong-convention artifact)',
                 R=0.30, c_root=0.08, c_tip=0.03,
                 theta_root_deg=35.0, theta_tip_deg=20.0,
                 alpha_sign=-1.0, cl_alpha=5.3, cd0=0.025)
@@ -411,7 +411,7 @@ if __name__ == '__main__':
     vd_l, rpm_l = sweep(LEGACY)
 
     fig, ax = plt.subplots(1, 3, figsize=(14, 4.2))
-    fig.suptitle('Sycamore BEM — Jung & Rezgui LEV polar + induced inflow + tip loss', fontsize=11)
+    fig.suptitle('Samara BEM — Jung & Rezgui LEV polar + induced inflow + tip loss', fontsize=11)
     ax[0].plot(masses*1e3, vd_s, 'steelblue', lw=2, label='samara-realistic')
     ax[0].plot(masses*1e3, vd_l, 'crimson', lw=2, ls='--', label='legacy 35°/20°')
     ax[0].axvline(75, color='gray', ls=':'); ax[0].set(xlabel='Mass [g]',

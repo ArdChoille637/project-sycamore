@@ -1,10 +1,10 @@
-// sycamore-viewer.js — Three.js scene + interaction for Project Sycamore wireframes
+// samara-viewer.js — Three.js scene + interaction for Project Samara wireframes
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import {
   PAL, buildWing, buildCore, buildProp, buildSkinStack, buildRails, lineMat,
-} from './sycamore-geo.js';
+} from './samara-geo.js';
 
 const SCALE = 0.01; // mm -> scene units
 

@@ -27,7 +27,7 @@ def _utm_epsg(lat0, lon0):
     return (32600 if lat0 >= 0 else 32700) + zone
 
 
-def fetch_3dep_dem(H, W, DX, lat0, lon0, cache_dir='/tmp/sycamore_dem', verbose=True):
+def fetch_3dep_dem(H, W, DX, lat0, lon0, cache_dir='/tmp/samara_dem', verbose=True):
     """Return a (H,W) float32 elevation array [m], origin lower (row 0 = south)."""
     os.makedirs(cache_dir, exist_ok=True)
     path = os.path.join(cache_dir, f"dem_{lat0:.4f}_{lon0:.4f}_{H}x{W}_{DX:.0f}.npy")

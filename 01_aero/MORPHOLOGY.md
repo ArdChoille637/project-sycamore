@@ -85,7 +85,7 @@ numbers the sweep uses the coned-wing mass model from PR #29, so every design is
 pendulum margin: the height of the thrust centre minus the height of the CG.
 
 - **Fixed cone.** β is printed into the part (10°). 04_cad now writes this variant as
-  `sycamore_cone10_{blade,root}.stl`. The mesh's CG height (2.62 cm) matches the coned mass
+  `samara_cone10_{blade,root}.stl`. The mesh's CG height (2.62 cm) matches the coned mass
   model (2.65 cm).
 - **Free hinge.** A flat blade on a hub flap hinge. β is found where the lift moment balances
   the centrifugal and gravity moments.

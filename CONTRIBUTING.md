@@ -1,4 +1,4 @@
-# Contributing to Project Sycamore
+# Contributing to Project Samara
 
 Thanks for helping improve the models, experiments, and documentation. Contributions that make
 results more reproducible or clarify model limitations are especially useful.

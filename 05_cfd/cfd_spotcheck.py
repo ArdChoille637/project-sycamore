@@ -1,5 +1,5 @@
 """
-CFD spot-check of the Wave-3 geometry optimum — Project Sycamore Phase-1.
+CFD spot-check of the Wave-3 geometry optimum — Project Samara Phase-1.
 
 The geometry optimiser chose a low-aspect-ratio wing (Rossby R/c̄ ≈ 3) to enter
 the stable-leading-edge-vortex (LEV) window — an assumption the low-order

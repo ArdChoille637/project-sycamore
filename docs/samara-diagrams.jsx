@@ -1,4 +1,4 @@
-// sycamore-diagrams.jsx — SVG diagram components for Project Sycamore
+// samara-diagrams.jsx — SVG diagram components for Project Samara
 
 const DC = {
   bg: 'oklch(0.97 0.015 90)',

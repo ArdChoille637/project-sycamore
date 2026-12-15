@@ -1,5 +1,5 @@
 """
-Parametric airframe geometry for the Sycamore samara wing — Project Sycamore, 04_cad.
+Parametric airframe geometry for the Samara wing — Project Samara, 04_cad.
 
 Geometry-as-code scaffold for the wing + root + hub/pod envelopes. Takes a
 `samara_bem.Config` (single source of truth for R, chords, pitch, hub cutout) and
@@ -219,7 +219,7 @@ def build_airframe(cfg, coning_deg=0.0):
 
 
 # ── exports ───────────────────────────────────────────────────────────────
-def write_binary_stl(path, V, F, name="sycamore", units=1000.0):
+def write_binary_stl(path, V, F, name="samara", units=1000.0):
     """Binary STL. V is multiplied by `units` on write: the meshes here are in metres
     and slicers read STL as millimetres, so the default writes mm. Pass units=1.0
     for a mesh already in mm."""
@@ -320,7 +320,7 @@ def make_figures(cfg, parts, tag):
         V, F = parts[name]
         ax.scatter(V[:, 0], V[:, 1], V[:, 2], s=1, color=col)
     ax.set_xlabel("span x [m]"); ax.set_ylabel("chord y [m]"); ax.set_zlabel("axial z [m]")
-    ax.set_title(f"Sycamore airframe wireframe — {tag} (cone {beta:.0f}°)\n{cfg.name}", fontsize=10)
+    ax.set_title(f"Samara airframe wireframe — {tag} (cone {beta:.0f}°)\n{cfg.name}", fontsize=10)
     ax.set_box_aspect((1, 1, 0.5))
     fig.tight_layout()
     fig.savefig(OUT / f"wireframe3d_{tag}.png", dpi=160)
@@ -358,10 +358,10 @@ def main():
     stl_dir = OUT / "stl"; stl_dir.mkdir(exist_ok=True)
     for name in ("blade", "root", "boss", "pod", "core"):
         V, F = parts[name]
-        write_binary_stl(stl_dir / f"sycamore_{tag}_{name}.stl", V, F, name=f"{tag}-{name}")
+        write_binary_stl(stl_dir / f"samara_{tag}_{name}.stl", V, F, name=f"{tag}-{name}")
     make_figures(cfg, parts, tag)
 
-    print(f"== Sycamore airframe — {cfg.name} ==")
+    print(f"== Samara airframe — {cfg.name} ==")
     print(f"closed/outward mesh: blade={cc['closed']}  "
           f"volume mesh={cc['vol_mesh']*1e6:.3f} cm³ vs analytic {cc['vol_analytic']*1e6:.3f} cm³ "
           f"(err {cc['vol_err']*100:.2f}%)  → {'PASS' if cc['pass_vol'] and cc['pass_closed'] else 'FAIL'}")
@@ -388,11 +388,11 @@ def main():
     ccc = cross_check(cfg, pc)
     for name in ("blade", "root"):
         V, F = pc[name]
-        write_binary_stl(stl_dir / f"sycamore_{tagc}_{name}.stl", V, F, name=f"{tagc}-{name}")
+        write_binary_stl(stl_dir / f"samara_{tagc}_{name}.stl", V, F, name=f"{tagc}-{name}")
     make_figures(cfg, pc, tagc)
     ok = ccc["pass_closed"] and ccc["pass_vol"] and ccc["pass_kr2"] and \
         abs(ccc["z_cg_mesh"] - ccc["z_cg_line"]) < 0.02 * max(abs(ccc["z_cg_line"]), 1e-9)
-    print(f"\n== built-in {beta:.0f}° cone (blade + root STL: sycamore_{tagc}_*.stl) ==")
+    print(f"\n== built-in {beta:.0f}° cone (blade + root STL: samara_{tagc}_*.stl) ==")
     print(f"blade CG height mesh {ccc['z_cg_mesh']*100:.2f} cm vs coned line model "
           f"{ccc['z_cg_line']*100:.2f} cm; k_r² err {ccc['kr2_err']*100:.2f}%  → {'PASS' if ok else 'FAIL'}")
 

@@ -1,4 +1,4 @@
-# Unreal Engine for Sycamore — interactive renders and simulations
+# Unreal Engine for Samara — interactive renders and simulations
 
 **Status:** research, 2026-12-04. Nothing built in Unreal yet.
 **Engine on this Mac:** UE 5.8.4 (launcher build), `/Users/Shared/Epic Games/UE_5.8`.
@@ -22,7 +22,7 @@ so anything it produced would drift away from the validated model without anyone
 
 Checked in `Engine/Plugins` on this machine:
 
-| Plugin | What it gives Sycamore |
+| Plugin | What it gives Samara |
 |---|---|
 | **Unreal MCP** (`ModelContextProtocol`) + **AllToolsets** (30 toolset plugins) + `ToolsetRegistry` | Claude Code can drive the live editor: spawn actors, build materials, make Sequencer tracks, run tests. New in 5.8, experimental. |
 | **Python Editor Script Plugin** | Import meshes and build scenes from scripts in the repo. |
@@ -42,7 +42,7 @@ Cesium for Unreal (real-world terrain) is not installed but is free through Fab.
 ## Limits on this Mac
 
 - **Nanite: not on M1.** Epic decided M1 hardware can't meet its quality bar for Nanite.
-  It works on M2 and later with the SM6 renderer. Sycamore doesn't need it: the samara mesh is a few
+  It works on M2 and later with the SM6 renderer. Samara doesn't need it: the samara mesh is a few
   thousand triangles, and terrain can use a normal Landscape.
 - **Lumen: software ray tracing only.** macOS has no hardware ray tracing, so Lumen runs in its lower-quality
   software mode. That's fine for this subject. Baked or simple directional lighting is cheaper still.
@@ -87,9 +87,9 @@ smoke and camera shake, never for the numbers you'd quote.
 
 ---
 
-## How the Sycamore pieces map onto Unreal
+## How the Samara pieces map onto Unreal
 
-| Sycamore piece | Unreal feature | Notes |
+| Samara piece | Unreal feature | Notes |
 |---|---|---|
 | Airframe mesh (`04_cad`) | Static Mesh via Interchange | Add an OBJ/glTF export. Unreal units are cm and its coordinates are left-handed, Z-up: scale ×100 and flip one axis on export. |
 | Single-vehicle autorotation | Actor with rotating component, keyed in Sequencer | Spin and descent come from `samara_bem`. The rendered spin rate will need to be lower than the real rate, or motion blur will turn the wing into a disc. That's a choice to make on purpose. |
@@ -103,7 +103,7 @@ smoke and camera shake, never for the numbers you'd quote.
 ## Prior work worth reading
 
 - A UAB thesis built an Unreal + AirSim environment for **drone swarms in simulated wildfire**, with all
-  control logic in Python. The closest match to Sycamore.
+  control logic in Python. The closest match to Samara.
 - **FireTwin** (arXiv 2025): a real-time wildfire digital twin on Unreal, with Niagara fire and a drone
   sensor suite.
 - Linköping (2025): external flight dynamics (Hopsan) with Unreal 5.3 as the viewer. Same split as plan A/B.
@@ -113,7 +113,7 @@ smoke and camera shake, never for the numbers you'd quote.
 
 ## Suggested first milestone
 
-1. Create a blank UE 5.8 project on ExtSSD, for example `/Volumes/ExtSSD/Claude/Projects/sycamore-unreal/`
+1. Create a blank UE 5.8 project on ExtSSD, for example `/Volumes/ExtSSD/Claude/Projects/samara-unreal/`
    (the internal disk has 94 GB free and an Unreal project grows quickly).
 2. Enable `ModelContextProtocol`, `AllToolsets` and `PythonScriptPlugin`, turn on MCP auto-start, and
    generate `.mcp.json`. Then Claude Code can build the scene directly.

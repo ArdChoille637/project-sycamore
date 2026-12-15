@@ -1,5 +1,5 @@
 """
-Project Sycamore — Rothermel fire-spread cellular automaton (MLX / Apple-Silicon GPU).
+Project Samara — Rothermel fire-spread cellular automaton (MLX / Apple-Silicon GPU).
 
 Turns the point Rothermel (1972) rate-of-spread model into a 2-D, spatially
 explicit fire over real terrain. Each grid cell carries fuel, moisture, and an

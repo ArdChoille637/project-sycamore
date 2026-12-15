@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# OpenFOAM setup in a Parallels Linux VM for Project Sycamore CFD.
+# OpenFOAM setup in a Parallels Linux VM for Project Samara CFD.
 #
 # Purpose: run this script INSIDE a fresh Ubuntu 22.04 VM in Parallels
 #          to get OpenFOAM v2412 + SU2 7.x ready for samara CFD cases.
@@ -50,8 +50,8 @@ grep -qF "$LINE" "$BASHRC" || echo "$LINE" >> "$BASHRC"
 echo ""
 echo "=== Done. Open a new terminal and run: foamVersion ==="
 echo ""
-echo "Recommended first Sycamore CFD case:"
-echo "  cp -r \$FOAM_TUTORIALS/incompressible/simpleFoam/pitzDaily sycamore_airfoil"
+echo "Recommended first Samara CFD case:"
+echo "  cp -r \$FOAM_TUTORIALS/incompressible/simpleFoam/pitzDaily samara_airfoil"
 echo "  # Replace blockMeshDict with samara geometry (export from FreeCAD or Blender)"
 echo "  blockMesh && simpleFoam"
 echo ""

@@ -1,5 +1,5 @@
 """
-Transient active→passive mode-transition solver — Project Sycamore Phase-1
+Transient active→passive mode-transition solver — Project Samara Phase-1
 Wave 2b.
 
 The steady BEM finds the autorotation equilibrium; it cannot say whether the
@@ -204,7 +204,7 @@ if __name__ == '__main__':
 
     # figure: time histories + basin
     fig, ax = plt.subplots(1, 3, figsize=(14, 4.2))
-    fig.suptitle('Sycamore active→passive transition (engine cut at t=0)', fontsize=11)
+    fig.suptitle('Samara active→passive transition (engine cut at t=0)', fontsize=11)
     ax[0].plot(nom['t'], nom['Vz'], 'steelblue', lw=2, label='nominal (Ω0=Ω*)')
     ax[0].plot(cold['t'], cold['Vz'], 'darkorange', lw=2, ls='--', label='cold (Ω0=0.3Ω*)')
     ax[0].axhline(Vd_eq, color='k', ls=':', lw=1, label='V_d* equilibrium')

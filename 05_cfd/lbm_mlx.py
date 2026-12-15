@@ -1,5 +1,5 @@
 """
-Project Sycamore — D2Q9 Lattice-Boltzmann CFD on Apple-Silicon (MLX) / NumPy.
+Project Samara — D2Q9 Lattice-Boltzmann CFD on Apple-Silicon (MLX) / NumPy.
 
 A native GPU CFD path for the samara / drone aerodynamics, in place of OpenFOAM
 in a VM. LBM is an explicit, stencil-based, FP32 method — streaming is an array

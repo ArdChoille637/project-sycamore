@@ -1,5 +1,5 @@
 """
-Mass properties & rotational stability for the samara device — Project Sycamore
+Mass properties & rotational stability for the samara device — Project Samara
 Phase-1 Wave 2 (a).
 
 The "... nose-prop weight ratio, and mass distribution for STABLE autorotation ..."
@@ -228,7 +228,7 @@ if __name__ == '__main__':
           f"spin={v['samara_spin']*1e4:.2f}e-4 → spin axis is INTERMEDIATE")
 
     report(MassModel(cfg=sb.SAMARA, m_total=0.075),
-           'Sycamore device — baseline mass layout (samara-realistic aero)')
+           'Samara device — baseline mass layout (samara-realistic aero)')
 
     rows, fp_star = nose_prop_trade(sb.SAMARA)
     print(f"\n{'─'*62}\n  Nose-prop weight-ratio trade  (prop above vs core below;"

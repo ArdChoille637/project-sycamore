@@ -1,5 +1,5 @@
 """
-Animated render of the baseline Sycamore samara in autorotation — Project Sycamore, 04_cad.
+Animated render of the baseline Samara in autorotation — Project Samara, 04_cad.
 
 Geometry comes from the parametric airframe (samara_wireframe.build_airframe). The
 descent speed and spin rate come from the validated BEM equilibrium

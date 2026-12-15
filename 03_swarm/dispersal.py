@@ -1,5 +1,5 @@
 """
-Project Sycamore — passive-autorotation DISPERSAL & coverage (swarm-scale).
+Project Samara — passive-autorotation DISPERSAL & coverage (swarm-scale).
 
 This is the "step up" that connects the validated Phase-1 single-vehicle
 autorotation aerodynamics to the swarm layer. The existing boids modules
@@ -572,7 +572,7 @@ def figure(out=None):
     ax3.tick_params(colors='#8b949e', labelsize=8)
     cb = fig.colorbar(im, ax=ax3, fraction=0.046, pad=0.02); cb.ax.tick_params(colors='#8b949e', labelsize=7)
 
-    fig.text(0.53, 0.985, 'Project Sycamore — passive-autorotation dispersal',
+    fig.text(0.53, 0.985, 'Project Samara — passive-autorotation dispersal',
              color='#c9d1d9', fontsize=12, va='top')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     fig.savefig(out, dpi=120, facecolor='#0d1117')
@@ -645,7 +645,7 @@ def build_animation(res, fc):
     plt.style.use('dark_background')
     fig = plt.figure(figsize=(16, 9), facecolor='#0d1117')
     try:
-        fig.canvas.manager.set_window_title(f"Project Sycamore — dispersal (N={rel.M})")
+        fig.canvas.manager.set_window_title(f"Project Samara — dispersal (N={rel.M})")
     except Exception:
         pass
 
@@ -817,7 +817,7 @@ def figure_terrain(out=None):
     ax.legend(loc='upper left', fontsize=7, facecolor='#161b22', edgecolor='#30363d', labelcolor='#c9d1d9')
     cb = fig.colorbar(im, ax=ax, fraction=0.03, pad=0.02); cb.set_label('wind speed [m/s]', color='#8b949e', fontsize=8)
     cb.ax.tick_params(colors='#8b949e', labelsize=7)
-    fig.text(0.06, 0.985, 'Project Sycamore — resolved wind field  [terrain downscale Indicative, near-surface layer; V_d Validated]',
+    fig.text(0.06, 0.985, 'Project Samara — resolved wind field  [terrain downscale Indicative, near-surface layer; V_d Validated]',
              color='#c9d1d9', fontsize=11, va='top')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     fig.savefig(out, dpi=120, facecolor='#0d1117'); plt.close(fig)

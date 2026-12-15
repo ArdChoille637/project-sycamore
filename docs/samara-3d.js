@@ -1,4 +1,4 @@
-// sycamore-3d.js — Procedural 3D wireframe lab for Project Sycamore
+// samara-3d.js — Procedural 3D wireframe lab for Project Samara
 // Pure-wireframe (CAD edge) geometry, 5 configurations, sim parameters,
 // OBJ export for CFD/FEA. Depends on global THREE + OrbitControls +
 // OBJExporter + CSS2DRenderer (examples/js, r0.128).
@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  // ── Palette (brightened Sycamore hues for a dark technical viewport) ──
+  // ── Palette (brightened Samara hues for a dark technical viewport) ──
   const PAL = {
     bg:        0x0b1310,
     grid1:     0x21362c,
@@ -494,7 +494,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'sycamore_' + S.config + '.obj';
+    a.download = 'samara_' + S.config + '.obj';
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -522,7 +522,7 @@
     };
   }
 
-  window.SycamoreLab = {
+  window.SamaraLab = {
     init, setConfig, setMorph, setRPM, setCounter, setDescent,
     togglePlay, toggleLabels, toggleTrace, resetView, exportOBJ, _debug,
   };
