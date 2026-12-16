@@ -235,11 +235,12 @@ def model_species(row, meas):
                 plate_full_m2=dm["area_mm2"] * 1e-6, V_sim=dm["V_sim"], species=dm["species"])
 
 
-def natural_projection(sp, k, m_g, v_meas):
+def natural_projection(sp, k, m_g, v_meas, rho):
     """What a species print says about the natural seed: its measured speed carried back
-    down by the same similarity law (V ∝ √k √(m / m_nat k³)). Compare with sp.Vd."""
+    down by the same similarity law (V ∝ √k √(m / m_nat k³) √(ρ_ref / ρ)). Compare with sp.Vd."""
+    import species_kit as sk
     M = sp.mass * 1e-3 * k ** 3
-    return sp.mass * 1e-6, v_meas / np.sqrt(k) / np.sqrt(m_g / M)
+    return sp.mass * 1e-6, v_meas / np.sqrt(k) / np.sqrt(m_g / M * sk.RHO_REF / rho)
 
 
 _FULL_CACHE = {}
@@ -284,7 +285,7 @@ def analyse(log_path, out_dir=None, plots=True):
             m_full, vd_full = me["m_g"] * 1e-3, mo["Vd"]
         elif is_species(row["design"]):                   # back to the natural seed
             m_full, vd_full = natural_projection(mo["species"], mo["scale"], me["m_g"],
-                                                 me["v_bottom"])
+                                                 me["v_bottom"], mo["rho"])
         else:
             m_full, vd_full = full_size_projection(row["design"], mo["sigma"], mo["scale"])
         res.append(dict(row=row, me=me, mo=mo, m_full=m_full, vd_full=vd_full))

@@ -318,7 +318,11 @@ def pair_part(sp, c_max, k):
     a = one.rotate([0, 0, half])
     b = one.mirror([1, 0, 0]).rotate([0, 0, -half])
     nut = info["nut"].translate([-nc[0] + 0.5 * sp.nut_len * sp.L * k * 0.6, -nc[1], 0.0])
+    sh = 0.3 * sp.nut_len * sp.L * k                      # each nut centre after the shift
+    rz = lambda v, d: np.array([v[0] * np.cos(np.deg2rad(d)) - v[1] * np.sin(np.deg2rad(d)),  # noqa: E731
+                                v[0] * np.sin(np.deg2rad(d)) + v[1] * np.cos(np.deg2rad(d))])
     info = dict(info, pocket_mm3=2 * info["pocket_mm3"],
+                ball_xy=[rz((sh, 0.0), half), rz((-sh, 0.0), -half)],
                 nut=nut.rotate([0, 0, half]) + nut.mirror([1, 0, 0]).rotate([0, 0, -half]))
     return a + b, info
 
@@ -346,12 +350,14 @@ def mass_props(part, info, sp, k, ballast_g):
     cen = p["cen"]
     if sp.pair_angle is None:
         nut_xy = info["nut_c"]
-        ball = np.array([nut_xy[0], nut_xy[1], NUT_FLOOR + 1.0])
+        pts = [np.array([nut_xy[0], nut_xy[1], NUT_FLOOR + 1.0])]
     else:
-        ball = np.array([0.0, cen[1], NUT_FLOOR + 1.0])   # both pockets, near the joint
+        pts = [np.array([x, y, NUT_FLOOR + 1.0]) for x, y in info["ball_xy"]]  # half in each nut
+    ball = np.mean(pts, axis=0)
     m = m_pla + ballast_g
     cg = (m_pla * cen + ballast_g * ball) / m
-    return dict(V=V, F=F, m_pla=m_pla, cen_pla=cen, ball=ball, m=m, cg=cg, props=p)
+    return dict(V=V, F=F, m_pla=m_pla, cen_pla=cen, ball=ball, ball_pts=pts, m=m, cg=cg,
+                props=p)
 
 
 def _cg_ballast(m_pla, x_pla, x_nut, x_target):
@@ -457,10 +463,14 @@ def bem_ok(sp):
     return sp.mode == "autorotation" or sp.pair_angle == 180.0
 
 
-def similarity(sp, k, m_g):
-    """Natural measured V_d and spin, Froude-scaled to a print of scale k and mass m_g."""
+RHO_REF = 1.225   # air density assumed for the published natural measurements (not reported)
+
+
+def similarity(sp, k, m_g, rho=RHO_REF):
+    """Natural measured V_d and spin, Froude-scaled to a print of scale k and mass m_g,
+    in air of density rho (V ∝ √(m g / ρ A); the papers give no density, so RHO_REF)."""
     M = sp.mass * 1e-3 * k ** 3
-    f = np.sqrt(m_g / M)            # V ∝ √(weight); spin ∝ V / length at a fixed tip-speed ratio
+    f = np.sqrt(m_g / M * RHO_REF / rho)   # spin ∝ V / length at a fixed tip-speed ratio
     return sp.Vd * np.sqrt(k) * f, sp.rpm / np.sqrt(k) * f
 
 
@@ -468,9 +478,8 @@ def spin_inertia(mp):
     """I about the vertical axis through the CG [kg m²] (print flat, ballast a point)."""
     p = mp["props"]
     I = p["M"][0, 0] + p["M"][1, 1]                                  # g·mm² about origin
-    b = mp["ball"]
-    m_b = mp["m"] - mp["m_pla"]
-    I += m_b * (b[0] ** 2 + b[1] ** 2)
+    m_b = mp["m"] - mp["m_pla"]                    # shared equally between the nut wells
+    I += sum(m_b / len(mp["ball_pts"]) * (b[0] ** 2 + b[1] ** 2) for b in mp["ball_pts"])
     r2 = mp["cg"][0] ** 2 + mp["cg"][1] ** 2
     return (I - mp["m"] * r2) * 1e-9                                  # g mm² → kg m²
 
@@ -501,7 +510,7 @@ def drop_model(key, k, print_g, m_g, rho=1.225):
     mp = dict(mp, props=p, m_pla=print_g, m=m_g,
               cg=(print_g * mp["cen_pla"] + (m_g - print_g) * mp["ball"]) / m_g)
     cfg = bem_config(sp, c_max, k, rho=rho) if bem_ok(sp) else None
-    V_sim, rpm_sim = similarity(sp, k, m_g) if np.isfinite(sp.Vd) else (np.nan, np.nan)
+    V_sim, rpm_sim = similarity(sp, k, m_g, rho) if np.isfinite(sp.Vd) else (np.nan, np.nan)
     area = outline_xs(sp, c_max, k).area() * (2 if sp.pair_angle else 1)
     return dict(cfg=cfg, I=spin_inertia(mp), area_mm2=area, V_sim=V_sim, rpm_sim=rpm_sim,
                 k=k, species=sp)
