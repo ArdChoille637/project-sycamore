@@ -330,7 +330,7 @@ For Norway maple the model is off on the real seed (0.59 vs 1.10 m/s measured), 
 
 ### C. Hybrid prototypes, full size <span class="tag sim">SIM</span> <span class="tag none">NOT MEASURED</span>
 
-Thick-section drag is bracketed by two drag levels (cd0 0.025 / 0.040), so treat V_d as ±0.3 m/s.
+Thick-section drag is bracketed by two drag levels (cd0 0.025 / 0.040), so treat V_d as ±0.3 m/s. Positive pendulum margin means the CG hangs below the thrust centre (stable). Hover-cut transition <span class="tag sim">SIM</span>: the craft settles into autorotation in about 3–4 s and loses 10–13 m doing it.
 
 | concept | detent | mass [g] <span class="tag est">EST</span> | V_d [m/s] cd0 0.025 / 0.040 | RPM cd0 0.025 / 0.040 | pendulum margin | 6 m from rest | 10 m from rest | spin at 6 m |
 |---|---|---|---|---|---|---|---|---|
@@ -340,8 +340,6 @@ Thick-section drag is bracketed by two drag levels (cd0 0.025 / 0.040), so treat
 | Tymbal | steep 35° | 195 | 4.21 / 4.45 | 633 / 496 | +55 mm | – | – | – |
 | Tegmen | spin 10° | 317 | 3.83 / 4.20 | 548 / 434 | +13 mm | 1.44 s | 2.15 s | 13 % |
 | Tegmen | steep 35° | 317 | 4.41 / 4.74 | 534 / 423 | +44 mm | – | – | – |
-
-Positive pendulum margin means the CG hangs below the thrust centre (stable). Hover-cut transition <span class="tag sim">SIM</span>: the craft settles into autorotation in about 3–4 s and loses 10–13 m doing it.
 
 </div>
 

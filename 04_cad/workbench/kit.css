@@ -1,5 +1,5 @@
-@page { size: letter; margin: 0.55in 0.6in 0.6in 0.6in; }
-@page land { size: letter landscape; margin: 0.45in 0.5in 0.55in 0.5in; }
+@page { size: letter; margin: 0.55in 0.6in 0.6in 1.1in; }   /* 0.5 in extra on the left for binding */
+@page land { size: letter landscape; margin: 0.85in 0.5in 0.95in 0.5in; }   /* binding edge is the top or bottom once the page is turned, so both get room */
 html { font-family: Inter, "Helvetica Neue", Arial, sans-serif; font-size: 8.9pt; line-height: 1.32; color: #111; }
 body { margin: 0; }
 h1 { font-size: 21pt; margin: 0 0 6pt; letter-spacing: -0.3pt; }
@@ -32,12 +32,14 @@ table.hdr td { height: 18pt; font-size: 8pt; }
 table.hdr td:nth-child(odd) { background: #e6efe9; font-weight: 600; width: 1%; white-space: nowrap; }
 table.log { font-size: 7.4pt; table-layout: fixed; }
 table.log th { text-align: center; padding: 1.5pt 2pt; font-size: 7pt; }
-table.log td { height: 22.5pt; padding: 1pt 2pt; }
+table.log td { height: 19.5pt; padding: 1pt 2pt; }
 table.log th.notes { width: 13%; }
 table.log th.des { width: 6.5%; }
 table.log tr.ex td { background: #eeeeee; color: #555; font-style: italic; height: 14pt; }
 .foot { font-size: 7.6pt; color: #444; }
-.tight table { font-size: 7.8pt; }
+.tight table { font-size: 7.5pt; }
+.tight td:first-child, .tight td:nth-child(2) { white-space: nowrap; }
+.tight { font-size: 8.4pt; }
 .tight th, .tight td { padding: 1.5pt 3.5pt; }
 .tight p { margin: 2pt 0 4pt; }
 .figrow.small img[src*="lineup"] { max-width: 92%; max-height: 1.5in; }
