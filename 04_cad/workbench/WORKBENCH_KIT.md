@@ -31,12 +31,12 @@ Nothing here has been measured on a real drop yet.
 | 1 | The three families at a glance | 1 |
 | 2 | Parts list: every printed model | 2 |
 | 3 | Plates, slicer settings and filament | 3–4 |
-| 4 | Hardware and tools to have on the bench | 4 |
-| 5 | Assembly and ballast, model by model | 4–5 |
-| 6 | Drop-test protocol (workbench version) | 5–6 |
-| 7 | What each model should do | 7 |
-| 8 | Drop log sheet and column key | 8–9 |
-| 9 | Safety and housekeeping | 9 |
+| 4 | Bill of materials, per model | 4–5 |
+| 5 | Assembly and ballast, model by model | 5–7 |
+| 6 | Drop-test protocol (workbench version) | 7 |
+| 7 | What each model should do | 8 |
+| 8 | Drop log sheet and column key | 9–10 |
+| 9 | Safety and housekeeping | 10 |
 
 ## 1. The three families at a glance
 
@@ -143,17 +143,59 @@ These are the defaults for families A and B. Family C uses the same machine and 
 **Optional variants.** *Lighter wings* (the key experiment for σ): print a second set of baseline blades, or hybrid wing panels, in a foaming lightweight PLA such as Bambu PLA Aero, and fly them against PLA Basic. For hybrid LW-PLA, foam at about 230–250 °C and print 1 wall for the lightest option. Print a spare: foamed parts this thin are fragile. *Spin marker via AMS lite:* paint the last 15 mm of one blade tip in a contrasting colour with Bambu Studio's colour painting tool.
 
 
-## 4. Hardware and tools to have on the bench
+## 4. Bill of materials, per model
+
+Printed parts are the STLs from §2; masses are <span class="tag est">EST</span>. Weigh the real parts.
+
+### A. Drop-test rotors (hubs are shared: build one rotor at a time)
+
+| model | printed parts | ballast and hardware | flying mass at similar |
+|---|---|---|---|
+| baseline | 1 × `blade_baseline`, 1 × `hub_1blade` | similar ≈ 2.3 g (6 mm dowel stub); CA glue | 10.5 g |
+| twin | 2 × `blade_baseline`, 1 × `hub_2blade` | similar ≈ 2.1 g; CA glue | 15.9 g |
+| tri | 3 × `blade_baseline`, 1 × `hub_3blade` | similar ≈ 2.0 g; CA glue | 21.3 g |
+| quad | 4 × `blade_baseline`, 1 × `hub_4blade` | similar ≈ 1.9 g; CA glue | 26.7 g |
+| sycamoreA | 1 × `blade_sycamoreA`, 1 × `hub_1blade` | similar ≈ 2.3 g; CA glue | 12.4 g |
+| optimum | 1 × `blade_optimum`, 1 × `hub_1blade` | similar ≈ 2.3 g; CA glue | 14.6 g |
+
+Every rotor, for the +5 g / +10 g levels: an M6 (or ¼") bolt with M6 nuts and washers, or a longer 6 mm dowel with blu-tack. For spun releases: a 6 mm dowel axle through the bore (it counts as ballast). Plates 1 and 2 print 5 baseline blades, enough for the quad plus a spare.
+
+### B. Natural-shape samaras (one print each)
+
+| model | printed part | ballast to add | other | flying mass |
+|---|---|---|---|---|
+| sycamore maple | `acer_pseudoplatanus` | 1.9 g lead shot, BBs or tungsten putty in the nut well | tape strip over the well | 8.0 g |
+| Norway maple | `acer_platanoides` | none | – | 11.3 g |
+| white ash | `fraxinus_americana` | none | – | 4.8 g |
+| tulip tree | `liriodendron_tulipifera` | none | – | 5.6 g |
+| sycamore pair (90°) | `acer_pseudoplatanus_pair` | 4.8 g, split between both nuts | tape strips | 15.9 g |
+| Norway pair (180°) | `acer_platanoides_pair` | 0.5 g, split between both nuts | tape strips | 8.7 g |
+
+### C. Hybrid prototypes
+
+| item | Nymph | Tymbal | Tegmen |
+|---|---|---|---|
+| `wing_panel` (printed) | 1 | 2 | 4 |
+| body top + bottom (printed) | `nymph_body_*` | `tymbal_body_*` | `tegmen_body_*` |
+| fitting (printed) | 1 × `nymph_fitting` | 2 × `tymbal_fitting` | 4 × `tegmen_fitting` |
+| 6 mm spar, about 163 mm (hardwood dowel or 6 × 4 carbon tube) | 1 | 2 | 4 |
+| Ø3 × 14 mm anti-twist pin | 1 | 2 | 4 |
+| M6 × 25 axle screw (self-taps the flange) | 1 | – | – |
+| M3 × 20 pivot screw + nyloc nut | – | 2 | 4 |
+| M3 lock screw + nyloc nut (M3 × 20 in the mass model) | 1 | 2 | 4 |
+| M3 clamp bolt + nyloc nut, through the body columns (halves stack 36 / 33 / 38 mm) | 1 | 2 | 2 |
+| dummy electronics: 15 g on the top pad + 22.5 g on the bay floor | 1 set | 1 set | 1 set |
+| glue for spar, fitting and pin (CA or epoxy) | ✓ | ✓ | ✓ |
+| est. hardware mass | 7.6 g | 7.8 g | 13.0 g |
+| est. as-built mass | 134 g | 195 g | 317 g |
+
+All three hybrids together: 7 spars, 7 pins, 1 M6 × 25, 6 M3 pivots, 7 M3 lock screws, 5 M3 clamp bolts, 18 M3 nyloc nuts.
+
+### Tools and drop-site kit
 
 | for | item |
 |---|---|
-| all | pocket scale with **0.01 g** resolution (a 0.1 g kitchen scale is too coarse); CA glue; dark marker or tape for a tip mark; fine sandpaper |
-| A rotors | 6 mm wooden dowel (similar ballast and spun-release axle), or an M6 / ¼" bolt with M6 nuts and washers for +5 g and +10 g; blu-tack |
-| B seeds | lead shot, steel BBs or tungsten putty; tape to close the well; a pencil for the balance check |
-| C hybrids, per wing | 6 mm spar about 163 mm long (hardwood dowel or 6 × 4 carbon tube); Ø3 × 14 mm pin |
-| C Tymbal / Tegmen, per wing | M3 × 20 pivot and M3 × 20 lock screw, with nyloc nuts |
-| C Nymph | M6 × 25 axle screw, one M3 lock screw |
-| C every body | M3 through-bolts for the body columns that clamp the two halves |
+| bench | pocket scale with **0.01 g** resolution (a 0.1 g kitchen scale is too coarse); CA glue; dark marker or tape for a tip mark; fine sandpaper; a pencil for the seed balance check |
 | drop site | plumb line (string + weight), tape flags, tape measure, phone with 240 fps slow motion (120 fps minimum) on a tripod, thermometer; optional second phone at the release point |
 
 ## 5. Assembly and ballast, model by model
