@@ -1,0 +1,667 @@
+<!-- Project Samara presentation book: the fixed pages. One <section class="pg"> is exactly one printed page.
+     Page 1 is a placeholder that build_book.py replaces with cover.html; <!--KIT--> is where the printed test kit
+     (04_cad/workbench/WORKBENCH_KIT.md) flows in; the last section is replaced with the back cover.
+     Left pages are even, right pages odd: each section opens on a left page so its first spread reads as a pair. -->
+
+<section class="pg"></section>
+
+<!-- ============ 2 · contents ============ -->
+<section class="pg sec-front">
+<div class="run"><span><b>Project Samara</b> · presentation book</span><span>Contents</span></div>
+<h1>Contents</h1>
+<table class="toc" style="width:100%;border-collapse:collapse">
+<tr class="part"><td colspan="2">Front matter</td></tr>
+<tr><td>The idea: a drone that falls like a maple seed</td><td class="p">3</td></tr>
+<tr><td>Results at a glance</td><td class="p">4</td></tr>
+<tr><td>How the work was done: five simulation passes and a printer</td><td class="p">5</td></tr>
+<tr class="part"><td>1 · Aerodynamics: one drone</td><td class="p">6</td></tr>
+<tr><td>Charts: descent and spin, geometry search, transition, coning, airframe variety, one full flight</td><td class="p">6–12</td></tr>
+<tr><td>Stills: the drone in the simulated world</td><td class="p">13</td></tr>
+<tr class="part"><td>2 · Fire: spread over real landscapes</td><td class="p">14</td></tr>
+<tr><td>Charts: spread rate, fuel moisture, the fire's own wind, terrain wind, resolution</td><td class="p">14–16</td></tr>
+<tr><td>Stills: fire maps and rendered landscapes</td><td class="p">17–19</td></tr>
+<tr class="part"><td>3 · Swarm: many drones over many fires</td><td class="p">20</td></tr>
+<tr><td>Charts: reference setups, wind, random search, re-test, nights, rules, limits, one swarm hour</td><td class="p">20–24</td></tr>
+<tr><td>Stills: the swarm from above and rendered</td><td class="p">25–26</td></tr>
+<tr><td>Reading the swarm results</td><td class="p">27</td></tr>
+<tr class="part"><td>4 · Flow: Lattice-Boltzmann CFD</td><td class="p">28</td></tr>
+<tr><td>Charts: validation and the geometry spot-check</td><td class="p">28–29</td></tr>
+<tr><td>Stills: vortices, wakes and a fire plume</td><td class="p">30–31</td></tr>
+<tr class="part"><td>5 · Airframes and printed test models</td><td class="p">32</td></tr>
+<tr><td>Renders: drop-test rotors, natural-shape samaras, hybrid prototypes</td><td class="p">32–36</td></tr>
+<tr><td>The printed test kit (workbench reference, its own sections §1–§9)</td><td class="p">37–{{KIT_END}}</td></tr>
+<tr class="part"><td>What comes next</td><td class="p">{{NEXT}}</td></tr>
+</table>
+
+<div class="box" style="margin-top:14pt">
+<p><b>How to read the numbers.</b> Nothing in this book has been measured on a real drone yet. Every number comes from the project's
+simulations, from published measurements, or from CAD estimates, and each is tagged:</p>
+<p><span class="tag sim">SIM</span> computed by the project's simulation code.
+<span class="tag pub">PUB</span> a published measurement (for example of a real maple seed) or that measurement scaled by similarity.
+<span class="tag est">EST</span> an estimate from the CAD geometry, such as a printed part's mass.
+<span class="tag render">RENDER</span> a picture of simulation output drawn in a game engine (Unity), for illustration: it shows, it does not measure.
+<span class="tag none">NOT MEASURED</span> no physical test yet. The printed models in Part 5 exist to fill that gap.</p>
+</div>
+<p style="font-size:8.6pt;color:#444">Project Samara is an independent research project. Charts on pages 11, 12 and 20–26 were drawn for this book from the project's
+simulation logs; the others are the figures the simulation code writes itself. Sources for every page are listed in the repository under <code>book/</code>.</p>
+</section>
+
+<!-- ============ 3 · the idea ============ -->
+<section class="pg sec-front">
+<div class="run"><span><b>Project Samara</b> · front matter</span><span>The idea</span></div>
+<div class="opener"><div class="num">The idea</div><h1>A drone that falls like a maple seed</h1></div>
+<p class="lede">A maple seed, the samara, does not drop: it spins. One wing turns its fall into a slow, stable autorotation that
+can carry it far on the wind. Project Samara asks whether a small drone built the same way could watch a wildfire from above:
+released high, it would spin down slowly, using no power, and switch on a small propeller only when it needs to climb or steer.</p>
+<div class="cols">
+<div>
+<h3>Two flight modes</h3>
+<p><b>Passive:</b> the wing autorotates. The drone sinks slowly and stays stable without a motor, which is cheap in energy and
+hard to break. <b>Powered:</b> a nose propeller lets it hover, climb or move. Switching between the two in the air is the
+"bi-modal" idea at the centre of the project.</p>
+<h3>Why a swarm</h3>
+<p>One drone sees a small patch of ground. Many drones released over a fire, each falling slowly and steering a little toward the
+fire's heat, can keep watch on much more of a moving fire edge. Fire heat also makes rising air, which a light drone can ride.</p>
+</div>
+<div>
+<h3>What the project has built</h3>
+<ul>
+<li>A simulation suite: wing aerodynamics, fire spread on real terrain, swarm behaviour, and fluid flow (CFD).</li>
+<li>A parametric airframe and three families of 3-D printed test models with a full drop-test kit.</li>
+<li>Renders of the simulated world in Unity.</li>
+</ul>
+<h3>What it has not done yet</h3>
+<p>No model has been dropped and measured. The first job of the printed models is to check the simulation's predictions of
+fall speed and spin at a real, weighed mass.</p>
+</div>
+</div>
+<figure class="still" style="margin-top:8pt"><img src="stills/one_drone.jpg" style="max-height:3.55in">
+<figcaption><b>One simulated drone falling toward a fire.</b> The yellow line is the drone's path; the fire burns at the right.
+<span class="tag render">RENDER</span> of the single-drone flight in Part 1.</figcaption></figure>
+</section>
+
+<!-- ============ 4 · results at a glance ============ -->
+<section class="pg sec-front">
+<div class="run"><span><b>Project Samara</b> · front matter</span><span>Results at a glance</span></div>
+<h1>Results at a glance</h1>
+<p>The headline numbers from each pass, in plain words. All are simulated; none is measured yet.</p>
+<table class="facts">
+<tr><th style="width:18%">Pass</th><th>Result</th><th style="width:11%">Tag</th><th style="width:7%">Page</th></tr>
+<tr><td>Aerodynamics</td><td>The baseline samara drone (75 g, 30 cm wing) autorotates down at <b>2.90 m/s</b>, spinning at <b>650 rpm</b>. Hovering on the nose propeller takes about <b>7.2 W</b>.</td><td><span class="tag sim">SIM</span></td><td>6</td></tr>
+<tr><td>Aerodynamics</td><td>At a fixed 75 g, more blades cut the fall speed by up to 30%. But when wing weight grows with wing area (solid PLA), every shape lands at <b>2.9–3.1 m/s</b>: how heavy the wing is per square metre decides.</td><td><span class="tag sim">SIM</span></td><td>9–10</td></tr>
+<tr><td>Aerodynamics</td><td>A wing built at a fixed 10° cone triples the drone's pendulum stability margin (0.9 → 2.6 cm); a free hinge or flexing blade only settles at about 1°.</td><td><span class="tag sim">SIM</span></td><td>8</td></tr>
+<tr><td>Aerodynamics</td><td>One full flight from 600 m through a fire's heat column: two updrafts, a climb of up to 3.02 m/s, <b>381 s</b> aloft and 876 m of drift.</td><td><span class="tag sim">SIM</span></td><td>11–12</td></tr>
+<tr><td>Fire</td><td>Fire spread runs on real wind (NOAA HRRR), real terrain (USGS 3DEP) and real fuel maps (LANDFIRE). A fire's own inflowing wind slows it, the sides most: width −45%, head −18% in weak wind.</td><td><span class="tag sim">SIM</span></td><td>14–15</td></tr>
+<tr><td>Swarm</td><td>Over 159 fires, today's airframe sees <b>51%</b> of the live fire edge; a much lighter drone (sink 1.2 m/s) sees <b>65%</b>; one cluster dropped into the smoke sees only <b>12%</b>.</td><td><span class="tag sim">SIM</span></td><td>20</td></tr>
+<tr><td>Swarm</td><td>Calm nights help every design (today's airframe 33% by day, 60% by night). Strong wind hurts every design.</td><td><span class="tag sim">SIM</span></td><td>21–22</td></tr>
+<tr><td>Swarm</td><td>Even a drone that knows the air perfectly needs about 4–5 m/s of steering to stay up for long.</td><td><span class="tag sim">SIM</span></td><td>23</td></tr>
+<tr><td>Flow (CFD)</td><td>The project's own flow solver matches a standard benchmark (lid-driven cavity, error 0.006 of lid speed) and shows the leading-edge vortex a simple wing model leaves out.</td><td><span class="tag sim">SIM</span></td><td>28–31</td></tr>
+<tr><td>Printed models</td><td>Three families are designed and ready to print: half-scale rotors, natural-shape seeds, and full-size hybrid prototypes. Predicted fall speeds range from 1.75 to 3.8 m/s.</td><td><span class="tag sim">SIM</span> <span class="tag none">NOT MEASURED</span></td><td>32–{{KIT_END}}</td></tr>
+</table>
+<figure class="still"><img src="stills/heat_column.jpg" style="max-height:3.0in">
+<figcaption><b>A simulated fire and its heat column</b>, the rising air that the drones in this book learn to ride. <span class="tag render">RENDER</span></figcaption></figure>
+</section>
+
+<!-- ============ 5 · how it was done ============ -->
+<section class="pg sec-front">
+<div class="run"><span><b>Project Samara</b> · front matter</span><span>How the work was done</span></div>
+<h1>Five simulation passes and a printer</h1>
+<p>The project is a suite of Python programs, each one a "pass" that answers one question and hands its result to the next.
+Every pass appears in this book as charts first, then stills from that pass.</p>
+<table class="facts">
+<tr><th style="width:20%">Pass</th><th>Question it answers</th><th style="width:36%">How</th></tr>
+<tr><td class="n">1 · Aerodynamics</td><td>How fast does one samara drone fall and spin, is it stable, and what shape is best?</td><td>Blade-element model of the spinning wing (the wing cut into strips, each with its own lift and drag), mass and stability model, transition model, propeller model.</td></tr>
+<tr><td class="n">2 · Fire</td><td>How does a real wildfire spread over a real landscape?</td><td>Rothermel (1972) spread equations in a cellular automaton on real wind, terrain, fuel and fuel moisture; a wind solver that follows the terrain.</td></tr>
+<tr><td class="n">3 · Swarm</td><td>How much of a moving fire edge can a released swarm keep watching?</td><td>Thousands of simulated drops over 192 fires in 16 regions, with simple steering rules, real weather and the fire's heat.</td></tr>
+<tr><td class="n">4 · Flow (CFD)</td><td>What does the air actually do around the wing and over the fire?</td><td>Lattice-Boltzmann flow solver in 2-D and 3-D, checked against standard benchmarks.</td></tr>
+<tr><td class="n">5 · Airframe</td><td>What would it look like, and what can be built and dropped now?</td><td>Parametric CAD of the airframe; printable test models for a Bambu Lab A1 Combo; a drop-test protocol and analysis script.</td></tr>
+</table>
+<div class="cols">
+<div>
+<h3>Real data in, labelled honestly</h3>
+<p>Wind comes from NOAA's High-Resolution Rapid Refresh (HRRR), terrain from USGS 3DEP, fuel from LANDFIRE. Anything still
+synthetic is flagged on its figure. Results are graded <b>Validated</b> (checked against an outside reference or reproduced
+independently) or <b>Indicative</b> (order of magnitude). The single-drone aerodynamics are validated against a published
+sycamore samara; swarm, CAD-mass and optimum numbers are indicative.</p>
+</div>
+<div>
+<h3>Computing</h3>
+<p>Everything runs on an Apple M1 Pro laptop. The grid-heavy work (fire spread, swarm physics, wind solve) runs on the laptop's
+GPU through Apple's MLX library, with a NumPy fallback everywhere; the fire model runs about 1.8× faster on the GPU at 10 m
+resolution.</p>
+<h3>Reviewed as it went</h3>
+<p>Each change went in through a pull request with an adversarial review by a second AI model before merging.</p>
+</div>
+</div>
+<figure class="still"><img src="stills/site_Fuel.jpg" style="max-height:2.7in">
+<figcaption><b>The study landscape,</b> coloured by LANDFIRE fuel type and draped on real terrain. <span class="tag render">RENDER</span></figcaption></figure>
+</section>
+
+<!-- ============ 6 · aero opener ============ -->
+<section class="pg sec-aero">
+<div class="run"><span><b>1 · Aerodynamics</b></span><span>Charts</span></div>
+<div class="opener"><div class="num">Part 1</div><h1>Aerodynamics: one drone</h1></div>
+<p class="lede">The first pass studies one samara drone on its own: how fast it falls, how fast it spins, whether it hangs stably
+under its wing, how it switches from powered flight to autorotation, and which wing shapes work best. Everything downstream, the
+swarm included, uses these numbers.</p>
+<p>The model is a blade-element model: the wing is cut into thin strips, the lift and drag of each strip are added up, and the
+solver finds the fall speed and spin at which lift balances weight and the spinning torque balances to zero. It includes the
+leading-edge vortex that gives a samara its extra lift, through a polar measured by Jung and Rezgui.</p>
+<figure><img src="../01_aero/output/samara_bem.png" style="max-height:2.6in">
+<figcaption><b>Descent and spin of the baseline drone.</b> Left and centre: fall speed and spin both rise with mass; at the 75 g
+design mass the solver settles at <b>2.90 m/s and 650 rpm</b>. Right: torque along the wing. The inner part of the wing (green) drives
+the spin, the tip (red) brakes it, and in steady autorotation the two cancel. <span class="tag sim">SIM</span> validated against the published sycamore samara.</figcaption></figure>
+<div class="box"><p><b>Design point used in every later pass:</b> one wing, 30 cm radius, 75 g all-up mass, 10° built-in cone,
+−2.6° pitch. Fall speed 2.90 m/s, spin 650 rpm. <span class="tag sim">SIM</span></p></div>
+</section>
+
+<!-- ============ 7 · optimize + transition ============ -->
+<section class="pg sec-aero">
+<div class="run"><span><b>1 · Aerodynamics</b></span><span>Charts</span></div>
+<figure><img src="../01_aero/output/samara_optimize.png" style="max-height:3.3in">
+<figcaption><b>Searching for the best wing geometry.</b> Left: fall speed over wing pitch and the Rossby number (here measured as
+tip radius over mean chord); grey is ruled out, the red band is the window where the leading-edge vortex is expected to stay
+attached. Right: the trade between fall speed and spin for every allowed shape, with the optimum starred.
+<span class="tag sim">SIM</span> This optimum is now <b>superseded</b>: see the geometry decision on the next page.</figcaption></figure>
+<figure><img src="../01_aero/output/samara_transition.png" style="max-height:3.0in">
+<figcaption><b>Switching from powered flight to autorotation.</b> The motor is cut at time 0. Left and centre: fall speed and
+spin settle onto the autorotation equilibrium within seconds, whether the drone starts from hover or from a cold, unspun
+release. Right: every starting combination of spin and fall speed tested (green) converges to the same steady state.
+The nominal switch takes about 3 s and 8 m of height. <span class="tag sim">SIM</span></figcaption></figure>
+</section>
+
+<!-- ============ 8 · coning + geometry decision ============ -->
+<section class="pg sec-aero">
+<div class="run"><span><b>1 · Aerodynamics</b></span><span>Charts</span></div>
+<figure><img src="../01_aero/output/morphology/coning.png" style="max-height:2.7in">
+<figcaption><b>How to cone the wing.</b> A samara's wing tilts up into a shallow cone, which hangs the heavy body below the lift
+like a pendulum. Three ways to get the cone were compared. Left: a free hinge and a flexing PLA blade settle at only about 1°,
+because spinning pulls the wing flat; a built-in 10° cone keeps 10°. Centre: stability margin (body below the thrust centre is
+stable): the fixed cone <b>triples it, from 0.9 to 2.6 cm</b>. Right: the cone barely changes with mass. The fixed 10° cone is the
+suggested build. <span class="tag sim">SIM</span></figcaption></figure>
+<div class="box">
+<h3 style="margin-top:2pt">The geometry decision</h3>
+<p>The optimiser on the previous page reported the baseline wing as outside the stable window and proposed a wider-chord wing.
+A later cross-check found that this was a units mix-up. The code measured "Rossby number" as tip radius over mean chord
+(about 5.45 for the baseline, really the wing's aspect ratio), but the stability threshold in the literature is defined on the
+<b>radius of gyration</b> over mean chord. On that measure the baseline is <b>3.07</b>, inside the window and more central than the
+validated Sycamore A wing (2.39); the optimum is 1.71.</p>
+<p><b>Decision: keep the baseline.</b> The optimum is kept on record but not adopted. Still open: pinning the primary source of the
+threshold (J. Exp. Biol. 212:2705) before the code is patched, and a higher-Reynolds flow check of the outer wing.</p>
+</div>
+<div class="cols">
+<div><h3>Other single-drone results</h3>
+<p>Mass and stability: the body hangs 2.6 cm below the coned wing's thrust centre (stable). A single wing shakes the body once per
+turn; the spin axis tilts about 16°. <span class="tag sim">SIM</span></p></div>
+<div><h3>&nbsp;</h3>
+<p>Powered mode: hovering on a 10 cm nose propeller takes about 7.2 W. <span class="tag sim">SIM</span> indicative.</p></div>
+</div>
+</section>
+
+<!-- ============ 9 · morphology fixed ============ -->
+<section class="pg sec-aero">
+<div class="run"><span><b>1 · Aerodynamics</b></span><span>Charts</span></div>
+<h2>Airframe variety, at a fixed mass</h2>
+<p>The morphology sweep pushes one design choice at a time through the same aerodynamic model: blade count, chord, span, taper,
+pitch, twist, cone angle, hub cut-out and payload. Each small chart shows fall speed (blue) and spin (orange); the dotted line
+is the baseline. Here the total mass is held at 75 g whatever the shape.</p>
+<figure><img src="../01_aero/output/morphology/morphology_fixed.png" style="max-height:6.4in">
+<figcaption><b>Fixed 75 g.</b> More blades and wider chord lower the fall speed: four blades fall up to <b>30%</b> slower than one.
+Pitch has a sweet spot near −2 to −3°. Payload raises fall speed steadily. Bottom right: the named designs (baseline, twin, tri,
+quad, Sycamore A, optimum) drawn to scale, and the trade between time aloft and once-per-turn vibration. <span class="tag sim">SIM</span></figcaption></figure>
+</section>
+
+<!-- ============ 10 · morphology coupled ============ -->
+<section class="pg sec-aero">
+<div class="run"><span><b>1 · Aerodynamics</b></span><span>Charts</span></div>
+<h2>Airframe variety, when wings cost weight</h2>
+<p>The same sweep, but now a bigger wing weighs more: wing mass scales with area, as it would for solid PLA (about 2.4 kg per square
+metre of wing). This is closer to a real build.</p>
+<figure><img src="../01_aero/output/morphology/morphology_coupled.png" style="max-height:6.4in">
+<figcaption><b>Mass grows with wing area.</b> The gains on the previous page mostly vanish: every shape lands between <b>2.9 and
+3.1 m/s</b>. Extra blades add as much weight as lift. The lesson is that the wing's weight per square metre (its areal density)
+decides the fall speed more than its shape, which is why the printed kit measures it first. <span class="tag sim">SIM</span></figcaption></figure>
+</section>
+
+<!-- ============ 11 · flight timeline ============ -->
+<section class="pg sec-aero">
+<div class="run"><span><b>1 · Aerodynamics</b></span><span>Charts</span></div>
+<h2>One full flight through a fire's heat</h2>
+<p>A single drone released at 600 m, not spinning, into real wind (2.5 m/s) over real terrain two hours into a simulated fire,
+with gusts, the fire's heat column and real air density. The flight simulator logs every step.</p>
+<figure><img src="figs/flight_timeline.png" style="max-height:5.6in">
+<figcaption><b>Six minutes in the air.</b> (a) Height above ground. (b) Fall rate (blue; below zero means climbing) and the
+updraft at the drone (orange, dashed); shading marks updraft above 0.5 m/s. (c) Rotor spin. The drone spins up within
+<b>10 s</b> of release, then falls at about 3 m/s until it meets the heat column at 121 s; the updraft peaks at 6.05 m/s and lifts the drone at up to
+<b>3.02 m/s</b>, from 177 m back up to 286 m. A second, weaker updraft near the ground holds it level before touchdown at <b>381 s</b>.
+Spin stays near 700 rpm throughout (top 718 rpm). <span class="tag sim">SIM</span> Drawn for this book from <code>flight_20261212_220536.csv</code>.</figcaption></figure>
+</section>
+
+<!-- ============ 12 · flight track ============ -->
+<section class="pg sec-aero">
+<div class="run"><span><b>1 · Aerodynamics</b></span><span>Charts</span></div>
+<figure><img src="figs/flight_track.png" style="max-height:3.3in">
+<figcaption><b>Where it went.</b> The ground track seen from above, coloured by height above ground. Wind carried the drone
+<b>876 m</b> from release to touchdown along a 1,268 m path; its fastest ground speed was 3.55 m/s. <span class="tag sim">SIM</span> Drawn for this book from the flight log.</figcaption></figure>
+<h3>Flight events, from the simulator's own summary</h3>
+<table class="facts">
+<tr><th style="width:14%">Time</th><th>Event</th><th style="width:30%">Height (above ground)</th></tr>
+<tr><td>0.00 s</td><td>Released, not spinning</td><td>600.0 m (611.6 m)</td></tr>
+<tr><td>10.29 s</td><td>Spun up (95% of steady spin)</td><td>557.1 m (565.9 m)</td></tr>
+<tr><td>121.37 s</td><td>Entered heat updraft</td><td>200.3 m (196.4 m)</td></tr>
+<tr><td>139.26 s</td><td>Started climbing</td><td>176.7 m (170.1 m)</td></tr>
+<tr><td>196.64 s</td><td>Falling again</td><td>285.5 m (266.4 m)</td></tr>
+<tr><td>223.18 s</td><td>Left heat updraft</td><td>232.2 m (221.8 m)</td></tr>
+<tr><td>266.78 s</td><td>Entered heat updraft</td><td>97.7 m (90.8 m)</td></tr>
+<tr><td>336.91 s</td><td>Started climbing</td><td>31.5 m (45.9 m)</td></tr>
+<tr><td>352.53 s</td><td>Falling again</td><td>33.7 m (50.1 m)</td></tr>
+<tr><td>381.08 s</td><td>Touchdown at 2.75 m/s down, 2.31 m/s across</td><td>−7.6 m (0.0 m)</td></tr>
+</table>
+<p style="font-size:8.6pt;color:#444">Heights are relative to the fire centre (1,973 m above sea level) unless marked above ground. Peak load at the
+body was 1.08 g; at the blade tip 172.7 g from spinning. Landing impact is not modelled. Sideways acceleration, gusts, heat and air
+density are estimates, not validated. <span class="tag sim">SIM</span></p>
+</section>
+
+<!-- ============ 13 · aero stills ============ -->
+<section class="pg sec-aero">
+<div class="run"><span><b>1 · Aerodynamics</b></span><span>Stills</span></div>
+<h2>Stills: the flight in the simulated world</h2>
+<figure class="still"><img src="stills/one_drone.jpg" style="max-height:4.05in">
+<figcaption><b>The single drone over the terrain.</b> The yellow trail is its path down; the active fire is at the right. Trees,
+lakes and open ground come from the fuel and terrain data. <span class="tag render">RENDER</span> Unity, from the flight log.</figcaption></figure>
+<figure class="still"><img src="stills/heat_column.jpg" style="max-height:4.05in">
+<figcaption><b>The heat column the drone rides.</b> The burning area and the rising plume of hot air that lifted the drone twice in
+its flight. <span class="tag render">RENDER</span> Unity.</figcaption></figure>
+</section>
+
+<!-- ============ 14 · fire opener ============ -->
+<section class="pg sec-fire">
+<div class="run"><span><b>2 · Fire</b></span><span>Charts</span></div>
+<div class="opener"><div class="num">Part 2</div><h1>Fire: spread over real landscapes</h1></div>
+<p class="lede">A swarm can only be judged against a realistic fire. The second pass grows wildfires over real places, using the
+Rothermel (1972) equations the US Forest Service uses for surface-fire spread, turned into a spatial model that runs on the
+laptop's GPU.</p>
+<p>Inputs are real where possible: NOAA HRRR wind, USGS 3DEP terrain, LANDFIRE fuel types (all 40 Scott and Burgan models) and
+dead-fuel moisture worked out from real weather and the shape of the land. A wind solver bends the wind around the terrain, and the
+fire is allowed to make its own wind.</p>
+<figure><img src="../02_fire/output/rothermel_ros.png" style="max-height:3.7in">
+<figcaption><b>The spread-rate model.</b> Left: how fast a fire's head advances as wind rises, for five standard fuel types (short
+grass spreads fastest; closed timber litter barely moves). Right: spread slows as fuel gets wetter, and stops at the moisture of
+extinction (dashed line); slope speeds it up. <span class="tag sim">SIM</span> Rothermel (1972) with Anderson fuel models <span class="tag pub">PUB</span></figcaption></figure>
+</section>
+
+<!-- ============ 15 · moisture + coupling ============ -->
+<section class="pg sec-fire">
+<div class="run"><span><b>2 · Fire</b></span><span>Charts</span></div>
+<figure><img src="../02_fire/output/fire_moisture.png" style="max-height:3.6in">
+<figcaption><b>Fuel moisture from real weather.</b> Eldorado National Forest, 2024-08-15, 21:00 UTC. Left: dead-fuel moisture across
+the landscape from HRRR weather at 2 m, adjusted for height and for which way each slope faces (shaded, high ground is wetter, sunny
+south-west slopes drier). Right: the same fire run on this moisture map; arrival time in minutes. <span class="tag sim">SIM</span> on real data.</figcaption></figure>
+<figure><img src="../02_fire/output/fire_coupling.png" style="max-height:3.0in">
+<figcaption><b>A fire makes its own wind.</b> Hot air rising over the fire pulls air in from the sides. Left: the fire with ambient
+wind only (orange) and with its own inflow fed back in (blue arrows, red outline). Centre: the change in arrival time. Right: the
+feedback settles in 3 iterations. In weak wind the inflow <b>slows the fire, its sides most</b>: width −45%, head −18%. The inflow
+strength is calibrated to the 3-D flow simulation of a fire plume (Part 4). <span class="tag sim">SIM</span></figcaption></figure>
+</section>
+
+<!-- ============ 16 · terrain wind + progressive ============ -->
+<section class="pg sec-fire">
+<div class="run"><span><b>2 · Fire</b></span><span>Charts</span></div>
+<figure><img src="../02_fire/output/fire_terrain_wind.png" style="max-height:3.4in">
+<figcaption><b>Wind that follows the ground.</b> Left: wind downscaled over the real terrain by a mass-conserving solver (the method
+behind the WindNinja tool): it speeds up over ridges and slows in valleys. Centre and right: the same fire under uniform wind and
+under the terrain wind. Eldorado National Forest, real HRRR wind and LANDFIRE fuel. <span class="tag sim">SIM</span> on real data.</figcaption></figure>
+<figure><img src="../02_fire/output/fire_progressive.png" style="max-height:3.6in">
+<figcaption><b>The same real fire at five resolutions,</b> from 90 m cells to 10 m (440,000 cells), with run time for the GPU (MLX) and
+CPU (NumPy) versions. The GPU wins above about 50,000 cells and is about <b>1.8×</b> faster at 10 m. Sierra Nevada site, real terrain,
+wind and fuel. <span class="tag sim">SIM</span></figcaption></figure>
+</section>
+
+<!-- ============ 17 · fire stills 1 ============ -->
+<section class="pg sec-fire">
+<div class="run"><span><b>2 · Fire</b></span><span>Stills</span></div>
+<h2>Stills: fire maps</h2>
+<figure><img src="../02_fire/output/fire_ca.png" style="max-height:3.6in">
+<figcaption><b>A test fire on a test landscape.</b> Left: the fire's edge every few minutes (isochrones) as it spreads east with the
+wind across a ridge and a valley; timber-and-grass fuel at 8% moisture, 25 m cells. Right: the local head spread rate and its
+direction, the sum of wind and slope. <span class="tag sim">SIM</span> synthetic terrain.</figcaption></figure>
+<figure><img src="../02_fire/output/fire_ca_real.png" style="max-height:3.6in">
+<figcaption><b>The same model on a real place.</b> LANDFIRE fuel, real 3DEP terrain, Sierra Nevada near 38.8° N, 120.3° W; 5% moisture,
+25 m cells. The fire follows the fuel and the slope rather than a clean ellipse. <span class="tag sim">SIM</span> on real data.</figcaption></figure>
+</section>
+
+<!-- ============ 18 · fire stills 2 ============ -->
+<section class="pg sec-fire">
+<div class="run"><span><b>2 · Fire</b></span><span>Stills</span></div>
+<figure><img src="../02_fire/output/fire_ca_realwind.png" style="max-height:3.6in">
+<figcaption><b>Real wind added.</b> The test landscape driven by real HRRR wind for 2024-08-15: the fire's growth and the head spread
+rate shift with the real wind direction and speed. <span class="tag sim">SIM</span></figcaption></figure>
+<div class="cols" style="align-items:flex-start">
+<div style="flex:0 0 2.6in"><figure style="margin-top:0"><img src="../02_fire/output/fire_perimeter.png" style="max-height:4.6in"></figure></div>
+<div><h3>Perimeter growth, the classic way</h3>
+<p>The simplest fire picture: a point ignition grows as an ellipse stretched along the wind (Huygens' principle, each point on
+the edge spreading as its own small ellipse). Here: grass-and-timber fuel, 5 m/s wind, 10% moisture, outlines every 10 minutes to
+one hour. <span class="tag sim">SIM</span></p>
+<p>The cellular model on these pages keeps that rule in every cell, which is what lets real terrain, fuel and wind bend the
+shape.</p></div>
+</div>
+</section>
+
+<!-- ============ 19 · fire unity stills ============ -->
+<section class="pg sec-fire">
+<div class="run"><span><b>2 · Fire</b></span><span>Stills</span></div>
+<h2>Stills: the landscape, rendered</h2>
+<figure class="still"><img src="stills/site_Fuel.jpg" style="max-height:4.05in">
+<figcaption><b>Fuel map on the terrain.</b> Each colour is a LANDFIRE fuel class draped on the real elevation model; lakes in blue.
+<span class="tag render">RENDER</span> Unity.</figcaption></figure>
+<figure class="still"><img src="stills/site_fire_h30.jpg" style="max-height:4.05in">
+<figcaption><b>The burned area later in the fire.</b> The dark patch is burned ground and the orange line the live edge that the swarm
+is asked to watch. <span class="tag render">RENDER</span> Unity, from the fire simulation.</figcaption></figure>
+</section>
+
+<!-- ============ 20 · swarm opener ============ -->
+<section class="pg sec-swarm">
+<div class="run"><span><b>3 · Swarm</b></span><span>Charts</span></div>
+<div class="opener"><div class="num">Part 3</div><h1>Swarm: many drones over many fires</h1></div>
+<p class="lede">The third pass drops simulated swarms over simulated fires, again and again, and asks one question: how much of the
+live fire edge can they keep in view?</p>
+<p><b>The study:</b> 13,312 runs of up to 6 hours over 192 fires in 16 regions. Fires that stayed under 5 hectares by hour 7 (33 of
+them) are left out, leaving <b>159 fires</b>. <b>The score, "edge seen":</b> the share of the live fire edge that some drone saw in
+the last 5 minutes, averaged over the run. Each reference setup below ran on the same 159 fires.</p>
+<figure><img src="figs/swarm_reference_setups.png" style="max-height:3.75in">
+<figcaption><b>Eight reference setups.</b> Each box is the spread over 159 fires; the dot is the mean. Today's airframe (sink 2.9 m/s)
+sees <b>51%</b>. Lighter drones that fall slower see more (sink 1.8: 61%, sink 1.2: 65%); twice as many drones per drop: 67%.
+Removing steering drops a light drone to 39%, releasing at 1,000 m instead of 2,500 m to 41%, and dropping one cluster into the smoke
+to <b>12%</b>. <span class="tag sim">SIM</span> Drawn for this book from <code>data.csv</code>; means match the study's report.</figcaption></figure>
+</section>
+
+<!-- ============ 21 · wind + random ============ -->
+<section class="pg sec-swarm">
+<div class="run"><span><b>3 · Swarm</b></span><span>Charts</span></div>
+<figure><img src="figs/swarm_by_wind.png" style="max-height:3.95in">
+<figcaption><b>Wind is the biggest outside factor.</b> Mean edge seen by wind speed 100 m up, for four designs. In wind under 2 m/s
+today's airframe sees 68% and a much lighter one 92%; over 5 m/s the steered designs all fall to 34–37%, and the advantage of a
+lighter drone nearly disappears. <span class="tag sim">SIM</span></figcaption></figure>
+<figure><img src="figs/swarm_random_search.png" style="max-height:4.0in">
+<figcaption><b>64 setups tried on every fire.</b> Each point is one setup (the eight references plus randomly drawn drop plans), placed
+by how many drones it released per run and marked by sink rate. The best, 20 drones every 10 minutes at today's sink rate, reached
+<b>72%</b>, against 51% for today's reference plan of 40 every 20 minutes, with the same 713 drones per run.
+<span class="tag sim">SIM</span> A random search can flatter its winner by luck, so the winner was re-tested on new seeds (next page).</figcaption></figure>
+</section>
+
+<!-- ============ 22 · confirm + nights ============ -->
+<section class="pg sec-swarm">
+<div class="run"><span><b>3 · Swarm</b></span><span>Charts</span></div>
+<figure><img src="figs/swarm_confirm.png" style="max-height:4.1in">
+<figcaption><b>Re-testing the winner, one change at a time.</b> The winner (20 drones every 10 minutes, today's sink rate) held at
+<b>72%</b> on new seeds. Making it lighter (sink 1.8) raised it to 78%; switching to 40 drones every 20 minutes cut it to 47%: frequent
+small drops beat rare big ones. Columns split the fires by wind. <span class="tag sim">SIM</span> Values from the study's re-test report.</figcaption></figure>
+<figure><img src="figs/swarm_nights_finals.png" style="max-height:3.2in">
+<figcaption><b>(a) Day against night.</b> The same four designs started at noon and at 22:00 on 8 summer dates: calmer night air helps
+every one; today's airframe goes from 33% to 60%. <b>(b) Eight weather days, one drop plan</b> (40 drones every 20 minutes from
+2,500 m): mean, with a bar from the worst to the best day. The lightest drone averages 43%, today's 23%. <span class="tag sim">SIM</span></figcaption></figure>
+</section>
+
+<!-- ============ 23 · rules + limits ============ -->
+<section class="pg sec-swarm">
+<div class="run"><span><b>3 · Swarm</b></span><span>Charts</span></div>
+<figure><img src="figs/swarm_rules.png" style="max-height:3.4in">
+<figcaption><b>Which steering rules work.</b> 40 drones released from 600 m half an hour into one fire, flown for an hour. Blue: edge
+seen in the last minute; orange: share still flying at the end. Rules evolved by the simulation keep <b>85%</b> in the air and see 85% of
+the edge by riding the fire's heat. Hand-set rules see 56% but only 5% are still flying. Without heat to ride, rules fail (4%, none
+flying). <span class="tag sim">SIM</span></figcaption></figure>
+<figure><img src="figs/swarm_limits.png" style="max-height:3.4in">
+<figcaption><b>How much steering is enough?</b> A drone given perfect knowledge of the air, on two real weather days, and the minutes
+(of 90) it can stay up for each steering speed. At 2 m/s it lasts only 5–7 minutes; at 5 m/s 68 to 90. Even a perfect pilot needs
+about <b>4–5 m/s</b> of steering, a target for the powered mode. <span class="tag sim">SIM</span> with assumed hardware.</figcaption></figure>
+</section>
+
+<!-- ============ 24 · swarm hour + coverage ============ -->
+<section class="pg sec-swarm">
+<div class="run"><span><b>3 · Swarm</b></span><span>Charts</span></div>
+<figure><img src="figs/swarm_altitude.png" style="max-height:5.3in">
+<figcaption><b>One swarm, one hour.</b> 40 drones released from about 600 m half an hour into a fire, logged once a second. (a) Every drone's height above ground (thin
+lines) and the median (black): after the first drop to about 200 m, riding the heat holds the median near 400 m for the hour.
+(b) How many drones are scanning and how many are climbing in an updraft: none climb at 1 minute, about half by 40 minutes. Five
+drones land before the end. <span class="tag sim">SIM</span> Drawn for this book from <code>swarm_log.zip</code>.</figcaption></figure>
+<figure><img src="../03_swarm/output/swarm_coverage_vs_n.png" style="max-height:2.7in">
+<figcaption><b>The powered-patrol view.</b> An earlier swarm model of drones circling a fire's perimeter: the share of the perimeter
+covered (left) and the chance the drones stay in radio contact (right) against fleet size. About 20 drones reach the 80% coverage target;
+15 or more keep a connected mesh. <span class="tag sim">SIM</span> indicative: this model uses a placeholder cruise speed, not samara physics.</figcaption></figure>
+</section>
+
+<!-- ============ 25 · swarm stills (sim) ============ -->
+<section class="pg sec-swarm">
+<div class="run"><span><b>3 · Swarm</b></span><span>Stills</span></div>
+<h2>Stills: the swarm from above</h2>
+<figure><img src="figs/swarm_snapshots.png" style="max-height:2.6in">
+<figcaption><b>Four moments in the swarm hour</b> (1, 10, 30 and 60 minutes), seen from above in one frame 890 m across. Blue dots are
+scanning, orange triangles climbing in an updraft; bigger means higher. The cloud drifts east with the wind, stretches out, and by the
+hour gathers where the heat lifts it. <span class="tag sim">SIM</span> from the swarm log.</figcaption></figure>
+<figure><img src="../03_swarm/output/swarm_snapshot.png" style="max-height:4.6in">
+<figcaption><b>The patrol picture.</b> 20 drones spaced around a fire perimeter (red), each with its sensing circle; grey lines are
+radio links. This arrangement covers 79% of the perimeter and stays connected. <span class="tag sim">SIM</span> powered-patrol model, placeholder speed.</figcaption></figure>
+</section>
+
+<!-- ============ 26 · swarm unity stills ============ -->
+<section class="pg sec-swarm">
+<div class="run"><span><b>3 · Swarm</b></span><span>Stills</span></div>
+<h2>Stills: the swarm, rendered</h2>
+<figure class="still"><img src="stills/rule_swarm.jpg" style="max-height:4.6in">
+<figcaption><b>The rule-steered swarm riding the plume.</b> The drones (small marks inside the smoke column) climb in the fire's rising
+air over the burning edge. <span class="tag render">RENDER</span> Unity, from the swarm log.</figcaption></figure>
+<figure class="still"><img src="stills/swarm_t051_5s.jpg" style="max-height:3.4in">
+<figcaption><b>A released swarm 51.5 s after the drop,</b> spread across the sky on a plain test ground. <span class="tag render">RENDER</span> Unity.</figcaption></figure>
+</section>
+
+<!-- ============ 27 · reading the swarm ============ -->
+<section class="pg sec-swarm">
+<div class="run"><span><b>3 · Swarm</b></span><span>Summary</span></div>
+<h1>Reading the swarm results</h1>
+<p class="lede">Taken together, the swarm pass points to a short list of design levers, in rough order of how much they matter.</p>
+<table class="facts">
+<tr><th style="width:26%">Lever</th><th>What the simulations show</th><th style="width:16%">Where</th></tr>
+<tr><td class="n">Fall slower</td><td>A lighter drone that sinks at 1.2–1.8 m/s instead of 2.9 sees 61–65% of the edge instead of 51%, and up to 92% in calm air.</td><td>p. 20–21</td></tr>
+<tr><td class="n">Steer a little</td><td>Taking steering away from a light drone drops it from 61% to 39%. Riding the fire's heat is what keeps drones aloft for an hour.</td><td>p. 20, 23</td></tr>
+<tr><td class="n">Drop often, drop small</td><td>20 drones every 10 minutes (72%) beat 40 every 20 minutes (47%) with the same drones per hour.</td><td>p. 22</td></tr>
+<tr><td class="n">Spread out, release high</td><td>One cluster into the smoke sees 12%; releasing at 1,000 m instead of 2,500 m sees 41%.</td><td>p. 20</td></tr>
+<tr><td class="n">More drones</td><td>Doubling to 80 per drop gives 67%; halving to 20 still gives 54%. Numbers help less than falling slower.</td><td>p. 20</td></tr>
+<tr><td class="n">Weather</td><td>Wind over 5 m/s drops every steered design to 34–39%; calm nights nearly double today's airframe.</td><td>p. 21–22</td></tr>
+<tr><td class="n">Powered steering target</td><td>About 4–5 m/s of steering speed is needed to stay up for long, even with perfect knowledge of the air.</td><td>p. 23</td></tr>
+</table>
+<div class="box">
+<h3 style="margin-top:2pt">What these results are not</h3>
+<ul>
+<li>They are simulations. The drone's fall speed comes from Part 1's model, which has not yet been checked by a real drop.</li>
+<li>Gusts, heat and sideways forces on the drone are estimates. The steering hardware is assumed, not designed.</li>
+<li>The random search can flatter its best result; the winner was re-tested on new seeds, which is why 72% is quoted.</li>
+<li>"Edge seen" counts a stretch of fire edge as seen if any drone had it in view in the last 5 minutes; it says nothing yet about
+what a real sensor would detect through smoke.</li>
+</ul>
+</div>
+<p>The single most useful next number is therefore the real fall speed of a printed wing at a weighed mass, which is what the test kit
+in Part 5 sets out to measure.</p>
+</section>
+
+<!-- ============ 28 · cfd opener ============ -->
+<section class="pg sec-cfd">
+<div class="run"><span><b>4 · Flow (CFD)</b></span><span>Charts</span></div>
+<div class="opener"><div class="num">Part 4</div><h1>Flow: Lattice-Boltzmann CFD</h1></div>
+<p class="lede">The wing model in Part 1 treats the air simply. The fourth pass solves the air itself, with a Lattice-Boltzmann flow
+solver the project wrote for the laptop's GPU, in 2-D and 3-D.</p>
+<p>A Lattice-Boltzmann solver tracks packets of fluid moving and colliding on a grid; it suits a GPU well. Before it is trusted on a
+samara it has to reproduce flows whose answers are known. The 3-D version was checked on a decaying vortex with an exact solution
+(0.0% error in the decay rate) and on a spinning frame where the fluid should stay still.</p>
+<figure><img src="../05_cfd/output/lbm_cavity.png" style="max-height:3.3in">
+<figcaption><b>Validation: the lid-driven cavity.</b> Fluid in a square box stirred by its sliding lid, a standard test. Left: speed and
+streamlines. Centre and right: velocity along the two centre lines (blue) against the reference solution of Ghia et al. (1982, red dots).
+Error: <b>0.006 of the lid speed</b>. <span class="tag sim">SIM</span> against <span class="tag pub">PUB</span></figcaption></figure>
+</section>
+
+<!-- ============ 29 · cylinder + spotcheck ============ -->
+<section class="pg sec-cfd">
+<div class="run"><span><b>4 · Flow (CFD)</b></span><span>Charts</span></div>
+<figure><img src="../05_cfd/output/lbm_cylinder.png" style="max-height:4.1in">
+<figcaption><b>Flow past a cylinder.</b> At Reynolds number 100 the wake rolls up into the alternating vortices of a Kármán street (top),
+and the side force swings back and forth at the shedding frequency (bottom). The shedding rate and drag come out high because the
+channel walls are close; this is a qualitative check. <span class="tag sim">SIM</span></figcaption></figure>
+<figure><img src="../05_cfd/output/cfd_spotcheck.png" style="max-height:3.2in">
+<figcaption><b>Spot-check of the geometry optimum.</b> Left: how strongly flow drains outward along the wing over the first revolution,
+for the optimum (blue) and the baseline (red): it peaks and fades, so there is no steady attached vortex in this short, small run.
+Right: early vortex at the optimum's wing. A directional hint, <b>not a validation</b>: closed box, low Reynolds number.
+<span class="tag sim">SIM</span></figcaption></figure>
+</section>
+
+<!-- ============ 30 · cfd stills 1 ============ -->
+<section class="pg sec-cfd">
+<div class="run"><span><b>4 · Flow (CFD)</b></span><span>Stills</span></div>
+<h2>Stills: vortices and wakes</h2>
+<figure><img src="../05_cfd/output/lbm_samara.png" style="max-height:4.55in">
+<figcaption><b>A samara wing section at 30°.</b> Top: vorticity (red and blue are opposite spins) with the leading-edge vortex on the
+upper side and a shed wake behind. Bottom: speed and flow arrows showing separation and recirculation over the section. This is the
+vortex that gives a samara its extra lift and that the simple wing model only includes through a measured polar. <span class="tag sim">SIM</span> qualitative.</figcaption></figure>
+<figure><img src="../05_cfd/output/lbm3d_sphere.png" style="max-height:3.0in">
+<figcaption><b>3-D flow past a sphere</b> at Reynolds number 100, middle slice: the slow wake behind the sphere confirms the 3-D solver's
+solid-wall handling. <span class="tag sim">SIM</span></figcaption></figure>
+</section>
+
+<!-- ============ 31 · cfd stills 2 ============ -->
+<section class="pg sec-cfd">
+<div class="run"><span><b>4 · Flow (CFD)</b></span><span>Stills</span></div>
+<figure><img src="../05_cfd/output/lbm3d_revolving_wing.png" style="max-height:3.9in">
+<figcaption><b>A samara wing revolving in 3-D.</b> Solved in a frame that spins with the wing. Left: the leading-edge vortex rolls up at
+the wing. Right: flow along the span, outward over the wing, which drains the vortex and keeps it from bursting, the 3-D effect a flat
+2-D slice cannot hold. Early time, qualitative. <span class="tag sim">SIM</span></figcaption></figure>
+<figure><img src="../05_cfd/output/lbm3d_fire_plume.png" style="max-height:3.9in">
+<figcaption><b>The fire's plume in 3-D.</b> A held hot patch (bottom) drives a rising column that the wind bends over. Left: smoke and heat;
+right: upward speed, the updraft a drone could ride and the inflow a real fire feels. This plume calibrates the fire's own wind in
+Part 2. <span class="tag sim">SIM</span></figcaption></figure>
+</section>
+
+<!-- ============ 32 · cad opener ============ -->
+<section class="pg sec-cad">
+<div class="run"><span><b>5 · Airframes and printed models</b></span><span>Renders</span></div>
+<div class="opener"><div class="num">Part 5</div><h1>Airframes and printed test models</h1></div>
+<p class="lede">The last pass turns the numbers into shapes. A parametric CAD model builds the airframe straight from the aerodynamic
+design, and three families of 3-D printed models let the simulations be checked with real drops.</p>
+<figure class="still"><img src="stills/airframe_closeup.jpg" style="max-height:3.2in">
+<figcaption><b>The baseline airframe:</b> one wing, the nose-propeller pod and the sensor core. <span class="tag render">RENDER</span> Unity, from the CAD model.
+The pod and core are placeholder shapes, still over their mass budgets <span class="tag est">EST</span>.</figcaption></figure>
+<table class="facts">
+<tr><th style="width:24%">Family</th><th style="width:16%">Scale</th><th>What it tests</th></tr>
+<tr><td class="n">A · Drop-test rotors</td><td>half size, 15 cm radius</td><td>Fall speed and spin of the baseline, of 2, 3 and 4 blades, of the Sycamore A wing and of the optimum; the printed wing's weight per area.</td></tr>
+<tr><td class="n">B · Natural-shape samaras</td><td>2.75–4.75 × a real seed</td><td>Whether the model reproduces real seeds: sycamore maple, Norway maple, white ash, tulip tree and two maple pairs.</td></tr>
+<tr><td class="n">C · Hybrid prototypes</td><td>full size, 30 cm radius</td><td>Thick hollow wings with room for electronics, on a cicada-style body with a mode switch: Nymph, Tymbal, Tegmen.</td></tr>
+</table>
+<p style="font-size:8.8pt">All parts print on a Bambu Lab A1 Combo; ready-to-slice plates are in the repository. Nothing has been dropped yet
+<span class="tag none">NOT MEASURED</span>. The full workbench kit starts on page 37.</p>
+</section>
+
+<!-- ============ 33 · drop rotors ============ -->
+<section class="pg sec-cad">
+<div class="run"><span><b>5 · Airframes and printed models</b></span><span>Renders</span></div>
+<h2>A · Drop-test rotors, half scale</h2>
+<p>Flat printed blades push into a hub with 1 to 4 sockets; the hub sets the 10° cone and −2.6° pitch. Predicted fall speed and spin for
+each, from rest, are in the kit's §7. <span class="tag sim">SIM</span></p>
+<div class="grid2">
+<figure><img src="../04_cad/print/render_baseline.png"><figcaption><b>Baseline,</b> 1 blade · 10.5 g <span class="tag est">EST</span> · 2.17 m/s, 975 rpm <span class="tag sim">SIM</span></figcaption></figure>
+<figure><img src="../04_cad/print/render_twin.png"><figcaption><b>Twin,</b> 2 blades · 15.9 g · 2.23 m/s, 861 rpm</figcaption></figure>
+<figure><img src="../04_cad/print/render_tri.png"><figcaption><b>Tri,</b> 3 blades · 21.3 g · 2.34 m/s, 810 rpm</figcaption></figure>
+<figure><img src="../04_cad/print/render_quad.png"><figcaption><b>Quad,</b> 4 blades · 26.7 g · 2.41 m/s, 779 rpm</figcaption></figure>
+<figure><img src="../04_cad/print/render_sycamoreA.png"><figcaption><b>Sycamore A</b> planform · 12.4 g · 2.16 m/s, 791 rpm</figcaption></figure>
+<figure><img src="../04_cad/print/render_optimum.png"><figcaption><b>Optimum</b> (wide chord) · 14.6 g · 2.26 m/s, 862 rpm</figcaption></figure>
+</div>
+<div class="box"><p><b>Why half scale?</b> Cheap, quick to reprint, fits the printer, and breaks nothing expensive. Printed blades come out
+at about 1.4 kg per square metre <span class="tag est">EST</span>, lighter than the 2.4 the morphology sweep assumed; if the scale confirms it, a
+full-size baseline would weigh about 63 g and fall at about 2.65 m/s <span class="tag sim">SIM</span>. A 6 m drop from rest reaches only about 29% of full spin
+by the floor, so the protocol also uses hand-spun releases.</p></div>
+</section>
+
+<!-- ============ 34 · species ============ -->
+<section class="pg sec-cad">
+<div class="run"><span><b>5 · Airframes and printed models</b></span><span>Renders</span></div>
+<h2>B · Natural-shape samaras</h2>
+<p>Whole seeds printed in one piece, with the outline, veins and nut drawn from published measurements, enlarged by a factor k and
+ballasted in the nut to the similar mass (and, for maples, to the natural 28% centre of gravity).</p>
+<figure><img src="../04_cad/species/lineup.png" style="max-height:1.75in"><figcaption><b>The line-up</b>, outlines to scale.</figcaption></figure>
+<div class="grid2">
+<figure><img src="../04_cad/species/render_acer_pseudoplatanus.png"><figcaption><b>Sycamore maple</b> (k 3.25) · 8.0 g · real seed 0.97 m/s <span class="tag pub">PUB</span>; model on the seed matches</figcaption></figure>
+<figure><img src="../04_cad/species/render_acer_platanoides.png"><figcaption><b>Norway maple</b> · 11.3 g · real seed 1.10 m/s <span class="tag pub">PUB</span>; model 0.59 m/s, off <span class="tag sim">SIM</span></figcaption></figure>
+<figure><img src="../04_cad/species/render_fraxinus_americana.png"><figcaption><b>White ash</b> · 4.8 g · real seed 1.31 m/s, spins about its long axis <span class="tag pub">PUB</span></figcaption></figure>
+<figure><img src="../04_cad/species/render_liriodendron_tulipifera.png"><figcaption><b>Tulip tree</b> · 5.6 g · real seed 1.48 m/s, rolling <span class="tag pub">PUB</span></figcaption></figure>
+<figure><img src="../04_cad/species/render_acer_pseudoplatanus_pair.png"><figcaption><b>Sycamore pair at 90°</b> · 15.9 g · no prediction yet</figcaption></figure>
+<figure><img src="../04_cad/species/render_acer_platanoides_pair.png"><figcaption><b>Norway pair at 180°</b> · 8.7 g · model 1.61 m/s <span class="tag sim">SIM</span></figcaption></figure>
+</div>
+<p style="font-size:8.6pt">Sources: Jung &amp; Rezgui 2024 (sycamore), Nave et al. 2021 (Norway maple), Schaeffer &amp; Dickerson 2025 (ash, tulip tree).
+The Norway maple gap is exactly what a drop can settle.</p>
+</section>
+
+<!-- ============ 35 · hybrids ============ -->
+<section class="pg sec-cad">
+<div class="run"><span><b>5 · Airframes and printed models</b></span><span>Renders</span></div>
+<h2>C · Hybrid prototypes, full size</h2>
+<p>Cicada-and-samara hybrids at full size (30 cm radius) with thick, hollow, cambered wings that leave room inside for electronics, and a
+printed mechanism that switches the flight mode. Masses are PLA estimates <span class="tag est">EST</span>; fall speed is a range over two drag levels <span class="tag sim">SIM</span>.</p>
+<figure><img src="../04_cad/hybrid/render_nymph.png" style="max-height:2.05in"><figcaption><b>Nymph:</b> one wing with a pitch switch (spin −2.6°, fast −8°, feather +12°). 134 g; spin mode 3.57–3.85 m/s.</figcaption></figure>
+<figure><img src="../04_cad/hybrid/render_tymbal.png" style="max-height:2.05in"><figcaption><b>Tymbal:</b> two wings on a cone hinge (spin 10°, steep 35°, stowed 90°). 195 g; spin mode 3.76–3.98 m/s.</figcaption></figure>
+<figure><img src="../04_cad/hybrid/render_tegmen.png" style="max-height:2.05in"><figcaption><b>Tegmen:</b> four wings on the same hinge. 317 g; spin mode 3.83–4.20 m/s.</figcaption></figure>
+</section>
+
+<!-- ============ 36 · hybrid details ============ -->
+<section class="pg sec-cad">
+<div class="run"><span><b>5 · Airframes and printed models</b></span><span>Renders</span></div>
+<h2>Hybrid details</h2>
+<div class="grid2">
+<figure><img src="../04_cad/hybrid/render_nymph_closeup.png"><figcaption><b>Nymph hub:</b> the pitch switch.</figcaption></figure>
+<figure><img src="../04_cad/hybrid/render_tymbal_closeup.png"><figcaption><b>Tymbal hub:</b> the cone hinge and its detents.</figcaption></figure>
+<figure><img src="../04_cad/hybrid/render_tegmen_closeup.png"><figcaption><b>Tegmen hub:</b> four wings on one hinge.</figcaption></figure>
+<figure><img src="../04_cad/hybrid/render_wing_section.png"><figcaption><b>Wing section:</b> hollow, cambered, thinning from 16% to 12% thick, 0.84 mm skins, a 105 cm³ bay per wing.</figcaption></figure>
+</div>
+<div class="box">
+<p><b>Why thick wings?</b> The flat half-scale blades are far too thin to hold anything. The hybrids trade some fall speed for volume:
+in PLA they fall at about 3.6–3.8 m/s <span class="tag sim">SIM</span>, faster than the 2.9 m/s baseline. Printed in lightweight foaming PLA with single-wall
+skins they come down to about 2.9–3.0 m/s, slightly better than a thin plate (3.3). <span class="tag sim">SIM</span></p>
+<p>Every part is checked to be watertight, collision-free at every detent, and printable without unsupported overhangs. The model finds
+no autorotation for this wing at zero or positive pitch, which is why the spin detents use negative pitch.</p>
+<p>Switching from hover to autorotation takes about 3–4 s and 10–13 m of height <span class="tag sim">SIM</span>.</p>
+</div>
+<p>The following pages are the printed test kit itself: parts, plates, slicer settings, bills of materials, assembly, ballast, the drop
+protocol, what each model should do, and a log sheet to fill in at the bench.</p>
+</section>
+
+<!--KIT-->
+
+<!-- ============ next steps ============ -->
+<section class="pg sec-front">
+<div class="run"><span><b>Project Samara</b></span><span>What comes next</span></div>
+<h1>What comes next</h1>
+<p class="lede">The simulations have gone as far as they usefully can without a real measurement. The next steps turn the most
+important predictions into data.</p>
+<table class="facts">
+<tr><th style="width:5%">#</th><th style="width:30%">Step</th><th>Why it matters</th></tr>
+<tr><td>1</td><td><b>Print and weigh the half-scale rotors</b></td><td>The printed wing's weight per square metre decides fall speed more than shape (page 10). The kit's first measurement.</td></tr>
+<tr><td>2</td><td><b>Drop them: from rest and hand-spun</b></td><td>Checks the model's fall speed and spin at the weighed mass; <code>drop_analysis.py</code> compares each drop with the prediction.</td></tr>
+<tr><td>3</td><td><b>Drop the natural-shape seeds</b></td><td>Tests the model where nature already gives the answer: it matches the sycamore seed but not the Norway maple.</td></tr>
+<tr><td>4</td><td><b>Print and drop one hybrid</b></td><td>The first full-size craft with room inside; checks the thick-wing predictions and the mode switch.</td></tr>
+<tr><td>5</td><td><b>Pin the stability threshold's source</b></td><td>Confirms the geometry decision (page 8) before the code's check is patched.</td></tr>
+<tr><td>6</td><td><b>Higher-Reynolds flow check</b></td><td>Does the leading-edge vortex hold on the outer wing at full size? A resolved CFD run or a spin rig.</td></tr>
+<tr><td>7</td><td><b>Give the powered swarm real samara physics</b></td><td>The patrol model still uses a placeholder speed; the swarm study sets a 4–5 m/s steering target.</td></tr>
+<tr><td>8</td><td><b>Size the pod and core for real</b></td><td>The placeholder electronics shapes are over their mass budgets.</td></tr>
+</table>
+<div class="box">
+<h3 style="margin-top:2pt">Drop results</h3>
+<p>Space for the first measured numbers, filled in by hand.</p>
+<table class="facts" style="margin-bottom:2pt">
+<tr><th>Model</th><th>Weighed mass, g</th><th>Measured fall speed, m/s</th><th>Predicted, m/s</th><th>Measured spin, rpm</th><th>Date</th></tr>
+<tr><td style="height:20pt">&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td style="height:20pt">&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td style="height:20pt">&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td style="height:20pt">&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td style="height:20pt">&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+</div>
+<p style="font-size:8.6pt;color:#444">Code and data: github.com/ArdChoille637/project-samara. Status and open questions: <code>STATUS.md</code>. This book
+is rebuilt with <code>python book/build_book.py</code>.</p>
+</section>
+
+<section class="pg"></section>
