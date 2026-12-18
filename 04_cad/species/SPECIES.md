@@ -6,12 +6,12 @@ One-piece samaras, STL in millimetres, printed flat (no supports). Outlines are 
 
 | species | flight | natural L [mm] | area [mm²] | mass [mg] | V_d [m/s] | spin [rpm] | scale k (similar k) | print L [mm] | footprint [mm] | PLA [g] | ballast [g] | total [g] | mass ÷ similar | CG natural → print |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| acer_pseudoplatanus | autorotation | 44.7 | 499 | 232.0 | 0.97 | 857 | 3.25 (3.25) | 145 | 145 × 50 × 15.1 | 6.0 | 1.9 | 8.0 | 1.00 | 28.0 → 28.0 % |
-| acer_platanoides | autorotation | 56.5 | 481 | 102.4 | 1.10 | 777 | 4.25 (none) | 240 | 240 × 56 × 10.2 | 11.3 | 0.0 | 11.3 | 1.44 | 28.5 → 28.3 % |
-| fraxinus_americana | rolling | 35.0 | 187 | 39.0 | 1.31 | 4227 | 4.75 (4.75) | 166 | 166 × 44 × 9.3 | 4.8 | 0.0 | 4.8 | 1.14 | – → 39.7 % |
-| liriodendron_tulipifera | rolling | 36.0 | 214 | 47.0 | 1.48 | 4808 | 4.75 (4.75) | 171 | 171 × 46 × 10.9 | 5.6 | 0.0 | 5.6 | 1.10 | – → 34.4 % |
-| acer_pseudoplatanus_pair | pair | 44.7 | 998 | 464.0 | – | – | 3.25 (3.25) | 145 | 224 × 101 × 15.1 | 11.1 | 4.8 | 15.9 | 1.00 | 28.0 → – % |
-| acer_platanoides_pair | pair | 56.5 | 961 | 204.8 | – | – | 2.75 (none) | 155 | 297 × 36 × 6.6 | 8.2 | 0.5 | 8.7 | 2.05 | 28.5 → – % |
+| acer_pseudoplatanus | autorotation | 44.7 | 499 | 232.0 | 0.97 | 857 | 5.25 (7) | 235 | 235 × 84 × 24.4 | 24.5 | 16.4 | 40.9 | 1.22 | 28.0 → 28.0 % |
+| acer_platanoides | autorotation | 56.5 | 481 | 102.4 | 1.10 | 777 | 4.25 (none) | 240 | 240 × 56 × 10.2 | 14.0 | 4.0 | 18.0 | 2.29 | 28.5 → 28.5 % |
+| fraxinus_americana | rolling | 35.0 | 187 | 39.0 | 1.31 | 4227 | 4.75 (4.75) | 166 | 166 × 45 × 9.3 | 6.4 | 0.0 | 6.4 | 1.53 | – → 46.2 % |
+| liriodendron_tulipifera | rolling | 36.0 | 214 | 47.0 | 1.48 | 4808 | 4.75 (4.75) | 171 | 171 × 47 × 10.9 | 7.7 | 0.0 | 7.7 | 1.53 | – → 40.7 % |
+| acer_pseudoplatanus_pair | pair | 44.7 | 998 | 464.0 | – | – | 3.5 (7) | 156 | 242 × 109 × 16.3 | 18.2 | 12.6 | 30.8 | 1.55 | 28.0 → – % |
+| acer_platanoides_pair | pair | 56.5 | 961 | 204.8 | – | – | 2.75 (none) | 155 | 297 × 36 × 6.6 | 9.4 | 2.3 | 11.7 | 2.75 | 28.5 → – % |
 
 Similar k is the scale at which a print ballasted to m_nat·k³ also has the natural CG (maples) or the target size (ash, tulip tree). Where the bed forces a smaller k, the bare wing is relatively too heavy, the nut is ballasted for the CG anyway, and the print is heavier than similar by 'mass ÷ similar': it should fall √(that) faster than the scaled-up natural seed, which the predictions include. 'none': the bare print is already heavier than similar at any scale that fits (the Norway maple's wing is very light, 0.21 kg/m² for the whole seed), so the largest scale that fits is used, which comes closest.
 
@@ -21,12 +21,12 @@ Spin is about the vertical axis for the maples and the roll rate about the samar
 
 | species | total [g] | similarity V_d [m/s] | similarity spin [rpm] | BEM V_d [m/s] | BEM RPM | BEM on the natural seed [m/s] | pocket: lead shot holds [g] |
 |---|---|---|---|---|---|---|---|
-| acer_pseudoplatanus | 8.0 | 1.75 | 475 | 1.75 | 599 | 0.97 | 21.7 |
-| acer_platanoides | 11.3 | 2.72 | 453 | 1.47 | 366 | 0.59 | 55.6 |
-| fraxinus_americana | 4.8 | 3.05 | 2069 | – | – | – | 13.5 |
-| liriodendron_tulipifera | 5.6 | 3.39 | 2317 | – | – | – | 18.7 |
-| acer_pseudoplatanus_pair | 15.9 | – | – | – | – | – | 43.5 |
-| acer_platanoides_pair | 8.7 | – | – | 1.61 | 544 | – | 28.9 |
+| acer_pseudoplatanus | 40.9 | 2.45 | 413 | 2.45 | 520 | 0.97 | 93.3 |
+| acer_platanoides | 18.0 | 3.43 | 570 | 1.85 | 461 | 0.59 | 55.6 |
+| fraxinus_americana | 6.4 | 3.53 | 2398 | – | – | – | 13.5 |
+| liriodendron_tulipifera | 7.7 | 3.98 | 2725 | – | – | – | 18.7 |
+| acer_pseudoplatanus_pair | 30.8 | – | – | – | – | – | 54.5 |
+| acer_platanoides_pair | 11.7 | – | – | 1.87 | 630 | – | 28.9 |
 
 Similarity = the measured natural V_d and spin carried to the print by Froude scaling (V ∝ √k at the k³ mass). BEM = the repo's blade-element model on this outline (maples only; rolling samaras are not rotors). The 'natural seed' column runs the same BEM at natural size and mass: compare it with the published V_d to see how well the model does on the real seed before trusting it on the print.
 
@@ -38,6 +38,25 @@ Similarity = the measured natural V_d and spin carried to the print by Froude sc
 | 3mf/plate_rolling.3mf | fraxinus_americana, liriodendron_tulipifera |
 | 3mf/plate_sycamore_pair.3mf | acer_pseudoplatanus_pair |
 | 3mf/plate_norway_pair.3mf | acer_platanoides_pair |
+
+## Wing structure
+
+The wing is one heightfield over the outline, flat on the bed, so it prints with no supports and no stepped layers of its own (the slicer's 0.12 mm layers are the only steps):
+
+- **Spine** (maples: the leading-edge vein bundle; ash, tulip tree: the midrib). Crest thickness spine_t·k at the root (sycamore 1.1 mm natural), φ² thinner at the tip. Across the chord it is a golden-section profile: bulb width w = chord/φ³, a blunt quarter-ellipse nose rising from crest/φ² at the edge to the crest at w/φ, then falling by φ² per bulb width into the membrane, faded to exactly the membrane φ² bulb widths behind the crest. Spine scale for this build: 1 (`--spine-scale`).
+- **Membrane** 0.44 mm (3 layers), the thinnest a 0.4 mm nozzle prints well.
+- **Veins**: primaries leave the spine's slope all along the wing (maples: the first ones out of the nut), sweep toward the tip and turn to meet the free edge square-on; each ends in a Y and most arms fork again, so the vein ends spread evenly along the edge. Cos² ridges 1.3 mm wide × 0.4 mm high, 1.05 mm wide × 0.32 mm high, 0.9 mm wide × 0.24 mm high by generation.
+- **Marginal vein**: a 1.2 mm × 0.2 mm lip along the free edge, which carries the thin edge (it is what stops real samaras tearing further).
+- **Edge raggedness**: the free edge wobbles (≈1/f spectrum, RMS edge_amp × max chord) and has a few small nicks; the leading edge stays smooth. Seeded by the species name, so every build is identical.
+- Where the wing is thicker than the top + bottom shells (1.6 mm) the slicer fills it at 15 % gyroid; the mass and CG above count that.
+
+## Reference photographs
+
+Public-domain focus-stacked macro scans by the USGS Bee Inventory and Monitoring Lab (Eastern Ecological Science Center), silver maple (*Acer saccharinum*), 5616 px wide. The vein layout, the Y-forks, the marginal vein and the ragged trailing edge above are read from these:
+
+- Whole samara, wing venation from nut to tip: https://www.usgs.gov/media/images/silver-maple-samara-whole-md-pg-county
+- Trailing edge close-up (forking veins, marginal vein, frayed edge): https://www.usgs.gov/media/images/silver-maple-samara-wing-prince-georges-county-md
+- Seed head (nut) and the vein bundle leaving it: https://www.usgs.gov/media/images/silver-maple-samara-head-pg-county-md
 
 ## Sources
 

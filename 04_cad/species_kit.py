@@ -1,6 +1,11 @@
 """
 Natural-shape samara drop models — Project Samara, 04_cad.
 
+Wing structure (2026-12-18): the wing is a smooth heightfield, not stacked slabs: a
+bulbous golden-section spine along the leading edge (midrib for ash / tulip tree) that
+slopes in one streamlined run into a thin membrane, carried by branching veins and a
+marginal vein along the ragged free edge. See wing_field() and SPECIES.md.
+
 The drop kit (print_kit.py) and the hybrid prototypes (hybrid_kit.py) fly simplified
 blades on a printed hub. This module prints whole samaras instead: one piece per seed,
 outline, leading-edge vein, venation and seed nut taken from published measurements of
@@ -65,9 +70,16 @@ OUT = HERE / "species"
 
 # ── print choices (Bambu Lab A1, 0.4 mm nozzle, "0.12 mm Fine": 0.2 mm first layer) ──
 T_MEM = 0.44      # wing membrane: 0.20 + 2 × 0.12 mm (3 layers)
-T_VEIN = 0.92     # leading-edge vein / seed-body ridge: 0.20 + 6 × 0.12 mm
-T_RIB = 0.68      # secondary veins stand 0.24 mm proud of the membrane
-W_RIB = 0.9       # secondary vein width (two extrusion lines)
+W_RIB = 0.9       # narrowest vein (two extrusion lines)
+PHI = (1 + 5 ** 0.5) / 2   # golden ratio: sets the spine's cross-section (see spine_t)
+SHELL = 1.6       # top + bottom solid shell; thicker parts of the wing get infill inside
+DX_FIELD = 0.25   # heightfield grid [mm at print scale]
+# veins (print scale, mm): (width, height above the membrane) by branching generation
+VEIN_GEN = [(1.3, 0.40), (1.05, 0.32), (0.9, 0.24)]
+RIM = (1.2, 0.20)  # trailing-edge marginal vein (width, height above the membrane)
+SPINE_SCALE = 1.0  # multiplies every species' spine_t (--spine-scale: < 1 lighter, closer
+                   # to similar mass; 1 = the bulbous spine of the reference photographs)
+MESH_TOL = 0.02    # mesh simplification tolerance [mm] (keeps the STL files small)
 NUT_WALL = 1.2    # nut wall around the ballast pocket
 NUT_FLOOR = 0.8   # pocket floor
 POCKET_FRAC = 0.6  # pocket half-axes ÷ nut half-axes
@@ -103,7 +115,13 @@ class Species:
     le_frac: float = 0.0     # 0: straight leading edge on one side (maple); 0.5: symmetric
     le_bow: float = 0.015    # leading-edge bow [fraction of L]
     seed_body: bool = False  # ash/tulip: slender seed body on the centre line
-    n_ribs: int = 7          # secondary veins (maple fan)
+    n_ribs: int = 13         # primary veins leaving the spine (each forks once or twice)
+    spine_t: float = 1.10    # spine (leading-edge vein bundle / midrib) crest thickness at
+                             # the wing root, natural size [mm]; φ² thinner at the tip
+    vein_sweep: float = 0.24  # how far (fraction of wing length) a root vein runs toward
+                             # the tip before it meets the trailing edge
+    edge_amp: float = 0.014  # trailing-edge raggedness, RMS ÷ max chord
+    n_nicks: int = 3         # small tears in the trailing edge
     k_choice: str = "cg"     # "cg": k from the centre-of-mass target; "size": from target_len
     target_len: float = 170.0
     pair_angle: float | None = None   # double samara: angle between the two wings [deg]
@@ -145,12 +163,14 @@ SPECIES = {
         L=56.5, area=102.4e-6 * 9.81 / 2.09 * 1e6, mass=102.4, Vd=1.10,
         rpm=81.4 * 60 / (2 * np.pi), mode="autorotation", refs=["N21", "WPn"], x_cg=0.285,
         nut_len=0.22, nut_wid=0.22, nut_t=0.053, wing_x0=0.14, neck=0.40, x_max=0.62,
+        spine_t=0.75,
         notes="Area from Nave's wing loading (m g / A = 2.09 N/m²). Nut 12.5 mm disc, 3 mm thick."),
     "fraxinus_americana": Species(
         "fraxinus_americana", "White ash (Fraxinus americana)",
         L=35.0, area=186.7, mass=39.0, Vd=1.31, rpm=442.6 * 60 / (2 * np.pi), mode="rolling",
         refs=["SD25", "AB17"], nut_len=0.36, nut_wid=0.075, nut_t=0.07, wing_x0=0.24,
-        neck=0.20, x_max=0.75, tip_p=2.0, le_frac=0.5, le_bow=0.0, seed_body=True, n_ribs=0,
+        neck=0.20, x_max=0.75, tip_p=2.0, le_frac=0.5, le_bow=0.0, seed_body=True, n_ribs=9,
+        spine_t=0.55, vein_sweep=0.16, edge_amp=0.02,
         k_choice="size", target_len=170.0,
         notes="L = 35 mm chosen inside the guide's 25–50 mm so that area/L (5.3 mm) sits in its "
               "3–6 mm width range. Seed-body length 36 % of L is a shape choice."),
@@ -158,7 +178,8 @@ SPECIES = {
         "liriodendron_tulipifera", "Tulip tree (Liriodendron tulipifera)",
         L=36.0, area=214.1, mass=47.0, Vd=1.48, rpm=503.5 * 60 / (2 * np.pi), mode="rolling",
         refs=["SD25", "IW"], nut_len=0.33, nut_wid=0.09, nut_t=0.08, wing_x0=0.10,
-        neck=0.20, x_max=0.55, tip_p=1.35, le_frac=0.5, le_bow=0.0, seed_body=True, n_ribs=0,
+        neck=0.20, x_max=0.55, tip_p=1.35, le_frac=0.5, le_bow=0.0, seed_body=True, n_ribs=9,
+        spine_t=0.6, vein_sweep=0.20, edge_amp=0.016,
         k_choice="size", target_len=170.0,
         notes="Span 36 mm (Schaeffer & Dickerson). Lanceolate wing with an acute tip and the "
               "seed in the lower third are shape choices from the flora description."),
@@ -188,9 +209,26 @@ def chord_shape(xi, sp):
     return np.where(xi <= sp.x_max, up, down)
 
 
-def edges(sp, c_max, n=120):
+def _ragged(sp, xi, c_max):
+    """Trailing-edge raggedness [natural mm] at xi (0 wing start … 1 tip): a 1/f-ish
+    wobble plus a few small nicks, the same every run (seeded by the species name).
+    Real samaras dry out and fray at the thin edge; the leading-edge vein stays smooth."""
+    rng = np.random.default_rng(sum(map(ord, sp.key.replace("_pair", ""))))
+    f = np.arange(3, 32)
+    a = f ** -1.2 * rng.normal(1.0, 0.3, f.size)
+    ph = rng.uniform(0, 2 * np.pi, f.size)
+    w = (a[:, None] * np.sin(2 * np.pi * f[:, None] * xi[None] + ph[:, None])).sum(0)
+    w /= np.sqrt((a ** 2).sum() / 2)                          # unit RMS
+    for xn in rng.uniform(0.2, 0.85, sp.n_nicks):             # nicks: narrow dips
+        w -= 1.8 * np.exp(-0.5 * ((xi - xn) / 0.008) ** 2)
+    taper = np.sin(np.pi * np.clip(xi, 0, 1)) ** 0.5           # none at the root and tip
+    return sp.edge_amp * c_max * taper * w
+
+
+def edges(sp, c_max, n=400):
     """Leading and trailing edge y(x) of the wing, in natural-size mm (x from the nut end;
-    the leading edge is +y)."""
+    the leading edge is +y). The trailing edge (both edges for ash / tulip tree) carries
+    the small raggedness of _ragged; c is the smooth chord the veins are laid out on."""
     x0, L = sp.wing_x0 * sp.L, sp.L
     beta = np.linspace(0, np.pi, n)
     x = x0 + (L - x0) * 0.5 * (1 - np.cos(beta))          # cluster at both ends
@@ -203,6 +241,10 @@ def edges(sp, c_max, n=120):
         # about the chord's mid-line (leading and trailing edge both curve in)
         y_le = bow - 0.5 * (c_max - c) * (xi > sp.x_max)
     y_te = y_le - c
+    rag = _ragged(sp, xi, c_max)
+    y_te = y_te - np.minimum(rag, 0.3 * c) if sp.edge_amp else y_te
+    if sp.le_frac == 0.5 and sp.edge_amp:                   # symmetric wing: both edges fray
+        y_le = y_le + 0.6 * np.minimum(np.roll(rag, n // 3), 0.3 * c)
     return x, y_le, y_te, c
 
 
@@ -252,38 +294,177 @@ def _strip(P0, P1, w0, w1):
     return np.array([P0 + nrm * w0 / 2, P1 + nrm * w1 / 2, P1 - nrm * w1 / 2, P0 - nrm * w0 / 2])
 
 
+def spine_t(sp, xi, k):
+    """Spine crest thickness [mm, print] along the wing: sp.spine_t·k at the root, falling
+    as (1 − xi)^φ to 1/φ² of that at the tip, never below 1.5 membranes."""
+    T0 = sp.spine_t * k * SPINE_SCALE
+    return np.maximum(T0 / PHI ** 2 + (T0 - T0 / PHI ** 2) * (1 - np.clip(xi, 0, 1)) ** PHI,
+                      1.5 * T_MEM + 0.2)
+
+
+def spine_profile(u, T, nose):
+    """Thickness across the spine, u = distance from the edge (maple) or the centre line
+    (ash, tulip) in bulb widths w_b. Golden-section shape:
+      nose (maple only): a quarter-ellipse rising from T/φ² at the leading edge to the
+        crest T at u = 1/φ (a round, blunt edge, not a knife);
+      tail: from the crest the thickness falls by φ² per bulb width toward the membrane,
+        faded smoothly to exactly the membrane at φ² bulb widths behind the crest, so the
+        spine runs into the membrane in one long streamlined slope with no step."""
+    up = 1 / PHI if nose else 0.0
+    t_e = np.maximum(T / PHI ** 2, T_MEM + 0.2)
+    q = np.clip((up - u) / max(up, 1e-9), 0, 1)
+    t_nose = t_e + (T - t_e) * np.sqrt(1 - q ** 2)
+    v = np.maximum(u - up, 0)
+    fade = 0.5 * (1 + np.cos(np.pi * np.clip(v / PHI ** 2, 0, 1)))
+    t_tail = T_MEM + (T - T_MEM) * PHI ** (-2 * v) * fade
+    return np.where(u < up, t_nose, t_tail)
+
+
+def vein_network(sp):
+    """Branching veins in wing coordinates (xi along the wing, s = 0 at the spine … 1 at
+    the free edge), from the USGS BIML macro photographs of Acer samaras (SPECIES.md
+    § Reference photographs): veins leave the leading-edge bundle, sweep toward the tip,
+    curve round to meet the trailing edge nearly square-on, and fork dichotomously
+    (a vein ends in a Y, each arm may fork again) so the ends spread evenly along the
+    trailing edge. Returns [(xi[], s[], generation, side)]; side −1 is the
+    second half of a symmetric (ash / tulip) wing."""
+    rng = np.random.default_rng(7 + sum(map(ord, sp.key.replace("_pair", ""))))
+    tau = np.linspace(0, 1, 60)
+    sides = (1, -1) if sp.seed_body else (1,)
+    s0 = 0.18 if sp.seed_body else 0.24            # veins emerge out of the spine's slope
+    out = []
+    for side in sides:
+        x_first = 0.02 if sp.seed_body else -0.08           # maple: the first veins leave the nut
+        spacing = (0.84 - x_first) / max(sp.n_ribs - 1, 1)
+        for xs in np.linspace(x_first, 0.84, sp.n_ribs) + rng.uniform(-0.1, 0.1, sp.n_ribs) * spacing:
+            sweep = sp.vein_sweep * (1.1 - xs) * rng.uniform(0.9, 1.1)
+            xi0 = xs + sweep * (1 - (1 - tau) ** 2)            # square to the edge at s = 1
+            s = s0 + (1 - s0) * tau
+            tf = rng.uniform(0.30, 0.55)                       # the vein forks (a Y) …
+            out.append((xi0[tau <= tf + 0.02], s[tau <= tf + 0.02], 0, side))
+            for sgn in (-1, 1):
+                g = np.clip((tau - tf) / (1 - tf), 0, None) ** 0.6
+                xi1 = xi0 + sgn * 0.25 * spacing * rng.uniform(0.8, 1.2) * g
+                if rng.random() < 0.65:                        # … and each branch may fork again
+                    tf2 = rng.uniform(tf + 0.15, 0.85)
+                    m = (tau >= tf) & (tau <= tf2 + 0.02)
+                    out.append((xi1[m], s[m], 1, side))
+                    g2 = np.clip((tau - tf2) / (1 - tf2), 0, None) ** 0.6
+                    for sg2 in (-1, 1):
+                        m2 = tau >= tf2
+                        xi2 = xi1 + sg2 * 0.11 * spacing * rng.uniform(0.8, 1.2) * g2
+                        out.append((xi2[m2], s[m2], 2, side))
+                else:
+                    out.append((xi1[tau >= tf], s[tau >= tf], 1, side))
+    return out
+
+
+def _seg_ridge(Z, X0, Y0, dx, P, w, h, base):
+    """Raise Z (heightfield on the grid X0 + i·dx, Y0 + j·dx) to a cos² ridge of width w
+    and height h above base along polyline P."""
+    r = w / 2
+    for A, B in zip(P[:-1], P[1:]):
+        lo, hi = np.minimum(A, B) - r, np.maximum(A, B) + r
+        i0, i1 = int((lo[0] - X0) / dx), int((hi[0] - X0) / dx) + 2
+        j0, j1 = int((lo[1] - Y0) / dx), int((hi[1] - Y0) / dx) + 2
+        i0, j0 = max(i0, 0), max(j0, 0)
+        i1, j1 = min(i1, Z.shape[0]), min(j1, Z.shape[1])
+        if i1 <= i0 or j1 <= j0:
+            continue
+        gx = X0 + dx * np.arange(i0, i1)[:, None]
+        gy = Y0 + dx * np.arange(j0, j1)[None, :]
+        AB = B - A
+        t = np.clip(((gx - A[0]) * AB[0] + (gy - A[1]) * AB[1]) / max(AB @ AB, 1e-12), 0, 1)
+        d = np.hypot(gx - A[0] - t * AB[0], gy - A[1] - t * AB[1])
+        ridge = np.where(d < r, base + h * np.cos(0.5 * np.pi * d / r) ** 2, 0.0)
+        Z[i0:i1, j0:j1] = np.maximum(Z[i0:i1, j0:j1], ridge)
+
+
+def wing_field(sp, c_max, k, dx=DX_FIELD):
+    """Top-surface height of the printed wing [mm] on a grid (flat bottom on the bed):
+    golden-section spine along the leading edge (maple) or the centre line (ash, tulip),
+    thin membrane, branching veins and a marginal vein along the free edge.
+    Returns (X0, Y0, dx, Z) with Z[i, j] at (X0 + i dx, Y0 + j dx)."""
+    x, yl, yt, c = (v * k for v in edges(sp, c_max))
+    x0w, Lk = sp.wing_x0 * sp.L * k, sp.L * k
+    ncy, nb = _nut_centre(sp)[1] * k, 0.5 * sp.nut_wid * sp.L * k
+    X0, Y0 = -1.0, min(yt.min(), ncy - nb) - 1.0
+    X1, Y1 = Lk + 1.0, max(yl.max(), ncy + nb) + 1.0
+    gx = np.arange(X0, X1 + dx, dx)
+    gy = np.arange(Y0, Y1 + dx, dx)
+    xi = np.clip((gx - x0w) / (Lk - x0w), 0, 1)
+    yl_g, yt_g = np.interp(gx, x, yl), np.interp(gx, x, yt)
+    c_g = np.interp(np.maximum(gx, x0w), x, c)            # the nut neck takes the root chord
+    T = spine_t(sp, xi, k)[:, None]
+    Y = gy[None, :]
+    if sp.seed_body:
+        yc = 0.0                                          # seed body on the centre line
+        wb = np.maximum(0.5 * c_g / PHI ** 2, 1.0)[:, None]
+        u = np.abs(Y - yc) / wb
+        u0 = 1 / PHI ** 2                                 # round the crest (no ridge-line)
+        Z = spine_profile(np.sqrt(u ** 2 + u0 ** 2) - u0, T, nose=False)
+    else:
+        wb = np.maximum(c_g / PHI ** 3, 1.2)[:, None]
+        Z = spine_profile((yl_g[:, None] - Y) / wb, T, nose=True)
+    # marginal vein along the free edge(s)
+    rim_w, rim_h = RIM
+    d_te = np.abs(Y - yt_g[:, None])
+    if sp.seed_body:
+        d_te = np.minimum(d_te, np.abs(yl_g[:, None] - Y))
+    rim = np.where(d_te < rim_w, T_MEM + rim_h * np.cos(0.5 * np.pi * d_te / rim_w) ** 2, 0)
+    Z = np.maximum(Z, rim * (xi[:, None] > 0.02))
+    # branching veins
+    for xiv, s, gen, side in vein_network(sp):
+        keep = xiv < 0.97
+        if keep.sum() < 2:
+            continue
+        xv = x0w + xiv[keep] * (Lk - x0w)
+        cv = np.interp(xv, x, c)
+        if sp.seed_body:
+            yv = side * s[keep] * 0.5 * cv
+        else:
+            yv = np.interp(xv, x, yl) - s[keep] * cv
+        w, h = VEIN_GEN[gen]
+        taper = np.linspace(1.0, 0.8, keep.sum())[:, None]
+        P = np.column_stack([xv, yv])
+        _seg_ridge(Z, X0, Y0, dx, P, w, h * float(taper.mean()), T_MEM)
+    return X0, Y0, dx, Z
+
+
+def heightfield_manifold(X0, Y0, dx, Z):
+    """Closed solid between z = 0 and z = Z over the grid (top surface follows Z)."""
+    import manifold3d as m3
+    nx, ny = Z.shape
+    gx = X0 + dx * np.arange(nx)
+    gy = Y0 + dx * np.arange(ny)
+    GX, GY = np.meshgrid(gx, gy, indexing="ij")
+    top = np.column_stack([GX.ravel(), GY.ravel(), np.maximum(Z, 0.05).ravel()])
+    bot = top.copy(); bot[:, 2] = 0.0
+    V = np.vstack([top, bot]).astype(np.float32)
+    idx = np.arange(nx * ny).reshape(nx, ny)
+    a, b, c_, d = idx[:-1, :-1].ravel(), idx[1:, :-1].ravel(), idx[1:, 1:].ravel(), idx[:-1, 1:].ravel()
+    Ft = np.vstack([np.column_stack([a, b, c_]), np.column_stack([a, c_, d])])
+    Fb = (Ft + nx * ny)[:, ::-1]
+    F = [Ft, Fb]
+    # side walls: walk the grid boundary counter-clockwise (seen from +z)
+    ring = np.r_[idx[:, 0], idx[-1, 1:], idx[-2::-1, -1], idx[0, -2:0:-1]]
+    r1 = np.roll(ring, -1)
+    off = nx * ny
+    F += [np.column_stack([ring, ring + off, r1]), np.column_stack([r1, ring + off, r1 + off])]
+    F = np.vstack(F).astype(np.uint32)
+    man = m3.Manifold(m3.Mesh(vert_properties=V, tri_verts=F))
+    if man.volume() < 0 or man.is_empty():
+        raise RuntimeError("heightfield mesh is not a valid solid")
+    return man
+
+
 def samara_part(sp, c_max, k):
     """Printable one-piece samara at scale k (mm, flat on the bed, z up). Returns the
     manifold and a dict of geometry facts (pocket volume, nut centre, …)."""
     import manifold3d as m3
     xs = outline_xs(sp, c_max, k)
-    body = xs.extrude(T_MEM)
-    x, yl, yt, c = edges(sp, c_max)
-    x, yl, yt, c = x * k, yl * k, yt * k, c * k
-    clip = xs.extrude(10.0)
-
-    veins = []
-    if not sp.seed_body:
-        # leading-edge vein: runs from the nut along the LE, 14 %→4 % of max chord wide
-        m = x <= 0.93 * sp.L * k
-        w = c_max * k * np.interp(x[m], [x[m][0], x[m][-1]], [0.14, 0.04])
-        top = np.column_stack([x[m], yl[m]])
-        bot = np.column_stack([x[m], yl[m] - w])
-        veins.append(_xs(np.vstack([bot, top[::-1]])).extrude(T_VEIN))
-        # secondary veins fan from the LE vein back to the trailing edge
-        for xi in np.linspace(0.10, 0.80, sp.n_ribs):
-            xa = x[0] + xi * (x[-1] - x[0])
-            xb = xa + 0.16 * (x[-1] - x[0])
-            P0 = np.array([xa, np.interp(xa, x, yl) - 0.5 * np.interp(xa, x, c) * 0.1])
-            P1 = np.array([xb, np.interp(xb, x, yt) - 2.0])
-            veins.append(_xs(_strip(P0, P1, W_RIB * 1.4, W_RIB)).extrude(T_RIB))
-    else:
-        # ash / tulip: a midrib on the centre line from the seed body to 85 % of the length
-        P0 = np.array([sp.nut_len * sp.L * k * 0.8, 0.0])
-        P1 = np.array([0.85 * sp.L * k, 0.0])
-        veins.append(_xs(_strip(P0, P1, 2.0, W_RIB)).extrude(T_RIB))
-    for v in veins:
-        body = body + (v ^ clip)
+    X0, Y0, dx, Z = wing_field(sp, c_max, k)
+    body = xs.extrude(float(Z.max()) + 1.0) ^ heightfield_manifold(X0, Y0, dx, Z).simplify(0.5 * MESH_TOL)
 
     # nut / seed body: half-ellipsoid dome, flat bottom, ballast pocket open at the top
     nc = _nut_centre(sp) * k
@@ -296,15 +477,23 @@ def samara_part(sp, c_max, k):
     pa = min(POCKET_FRAC * a, a - NUT_WALL)
     pb = min(POCKET_FRAC * b, b - NUT_WALL)
     pocket_vol = 0.0
+    part = body + dome
     nut = dome
     if pa > 1.0 and pb > 1.0:
         th = np.linspace(0, 2 * np.pi, 72, endpoint=False)
         pxs = _xs(np.column_stack([nc[0] + pa * np.cos(th), nc[1] + pb * np.sin(th)]))
         cavity = pxs.extrude(h + 1.0).translate([0, 0, NUT_FLOOR])
         nut = dome - cavity
+        part = part - cavity                       # the spine must not fill the pocket
         pocket_vol = (dome ^ cavity).volume()
-    part = body + nut
-    return part, dict(nut_c=nc, nut_h=h, pocket_mm3=pocket_vol, c_max_mm=c_max * k, nut=nut)
+    # infill core of the wing: where the wing is thicker than the top + bottom shells the
+    # slicer fills the middle at NUT_INFILL (part_props takes it off the solid mass)
+    wing = body - dome
+    core = (wing ^ wing.translate([0, 0, -0.5 * SHELL])
+            ^ pk._box(-5, sp.L * k + 5, -1e3, 1e3, 0.5 * SHELL, 100.0))
+    part = part.simplify(MESH_TOL) ^ pk._box(-1e3, 1e3, -1e3, 1e3, 0.0, 1e3)   # keep z ≥ 0
+    return part, dict(nut_c=nc, nut_h=h, pocket_mm3=pocket_vol, c_max_mm=c_max * k, nut=nut,
+                      core=core, field=(X0, Y0, dx, Z))
 
 
 def pair_part(sp, c_max, k):
@@ -321,9 +510,11 @@ def pair_part(sp, c_max, k):
     sh = 0.3 * sp.nut_len * sp.L * k                      # each nut centre after the shift
     rz = lambda v, d: np.array([v[0] * np.cos(np.deg2rad(d)) - v[1] * np.sin(np.deg2rad(d)),  # noqa: E731
                                 v[0] * np.sin(np.deg2rad(d)) + v[1] * np.cos(np.deg2rad(d))])
+    core = info["core"].translate([-nc[0] + 0.5 * sp.nut_len * sp.L * k * 0.6, -nc[1], 0.0])
     info = dict(info, pocket_mm3=2 * info["pocket_mm3"],
                 ball_xy=[rz((sh, 0.0), half), rz((-sh, 0.0), -half)],
-                nut=nut.rotate([0, 0, half]) + nut.mirror([1, 0, 0]).rotate([0, 0, -half]))
+                nut=nut.rotate([0, 0, half]) + nut.mirror([1, 0, 0]).rotate([0, 0, -half]),
+                core=core.rotate([0, 0, half]) + core.mirror([1, 0, 0]).rotate([0, 0, -half]))
     return a + b, info
 
 
@@ -339,8 +530,15 @@ def part_props(part, info):
     m_est = pk.est_mass_g(rep, NUT_INFILL)
     cut = 1.0 - m_est / pn["mass"]               # share of the solid nut that is not printed
     m = p["mass"] - cut * pn["mass"]
-    cen = (p["mass"] * p["cen"] - cut * pn["mass"] * pn["cen"]) / m
-    return dict(mass=m, cen=cen, M=p["M"] - cut * pn["M"], vol=p["vol"], nut_g=m_est)
+    mc = cut * pn["mass"] * pn["cen"]
+    M = p["M"] - cut * pn["M"]
+    core = info.get("core")
+    if core is not None and not core.is_empty() and core.volume() > 1e-3:
+        Vc, Fc = pk._vf(core)                    # the wing's infilled middle
+        pc = sw.solid_props(Vc, Fc, RHO_PLA * (1.0 - NUT_INFILL))
+        m -= pc["mass"]; mc = mc + pc["mass"] * pc["cen"]; M = M - pc["M"]
+    cen = (p["mass"] * p["cen"] - mc) / m
+    return dict(mass=m, cen=cen, M=M, vol=p["vol"], nut_g=m_est)
 
 
 def mass_props(part, info, sp, k, ballast_g):
@@ -517,14 +715,20 @@ def drop_model(key, k, print_g, m_g, rho=1.225):
 
 
 # ── renders ────────────────────────────────────────────────────────────────
-def render(sp, c_max, k, mp, path, pred):
+def info_hmax(V, F):
+    """Colour scale top for the planform render: the wing's spine, not the nut dome."""
+    return float(np.percentile(V[:, 2], 90))
+
+
+def render(sp, c_max, k, mp, path, pred, info=None):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from mpl_toolkits.mplot3d.art3d import Poly3DCollection
     V, F = mp["V"], mp["F"]
-    fig = plt.figure(figsize=(12, 4.8))
-    a1 = fig.add_subplot(1, 2, 1)
+    fig = plt.figure(figsize=(12, 7.2))
+    gs = fig.add_gridspec(2, 2, height_ratios=[2.0, 1.0])
+    a1 = fig.add_subplot(gs[0, 0])
     top = V[:, 2]
     tri = F
     # planform: draw faces that point up, coloured by height (vein, ribs, nut stand out)
@@ -532,12 +736,17 @@ def render(sp, c_max, k, mp, path, pred):
     up = nrm[:, 2] > 0
     import matplotlib.tri as mtri
     tr = mtri.Triangulation(V[:, 0], V[:, 1], tri[up])
-    a1.tripcolor(tr, top, shading="gouraud", cmap="YlGn", vmin=0.2, vmax=1.0)
+    # raking light from the upper left so the spine's slope and the low veins read
+    n1 = nrm[up] / (np.linalg.norm(nrm[up], axis=1, keepdims=True) + 1e-12)
+    rake = np.array([-0.55, 0.45, 0.70]); rake /= np.linalg.norm(rake)
+    zc = V[F[up]][:, :, 2].mean(1)
+    val = 0.55 * np.clip(n1 @ rake, 0, 1) ** 3 + 0.45 * np.clip(zc / info_hmax(V, F), 0, 1)
+    a1.tripcolor(tr, facecolors=val, cmap="copper", vmin=0.0, vmax=0.75, edgecolors="none")
     a1.plot(*mp["cg"][:2], "k+", ms=12, mew=2, label="CG with ballast")
     a1.set_aspect("equal"); a1.set_xlabel("x [mm]"); a1.set_ylabel("y [mm]")
     a1.set_title(f"{sp.name}\nprint at {k:g}× natural, top view", fontsize=9)
     a1.legend(fontsize=7, loc="lower right")
-    a2 = fig.add_subplot(1, 2, 2, projection="3d")
+    a2 = fig.add_subplot(gs[0, 1], projection="3d")
     light = np.array([-0.4, -0.5, 0.75]); light /= np.linalg.norm(light)
     n2 = nrm / (np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12)
     shade = 0.35 + 0.65 * np.abs(n2 @ light)
@@ -554,7 +763,58 @@ def render(sp, c_max, k, mp, path, pred):
     if np.isfinite(pred.get("V_bem", np.nan)):
         txt += f"\nBEM: {pred['V_bem']:.2f} m/s, {pred['rpm_bem']:.0f} rpm"
     a2.set_title(txt, fontsize=8)
+    if info is not None and "field" in info:
+        # chordwise sections through the single wing, true scale (no exaggeration)
+        X0, Y0, dx, Z = info["field"]
+        a3 = fig.add_subplot(gs[1, :])
+        x, yl, yt, _ = (v * k for v in edges(sp, c_max))
+        gy = Y0 + dx * np.arange(Z.shape[1])
+        for f, col in zip((0.30, 0.50, 0.70, 0.85), ("#7a4a12", "#b9772a", "#d9a441", "#8aa05a")):
+            xv = f * sp.L * k
+            i = int(round((xv - X0) / dx))
+            yle, yte = np.interp(xv, x, yl), np.interp(xv, x, yt)
+            m = (gy <= yle) & (gy >= yte)
+            a3.fill_between(gy[m], 0, Z[i, m], color=col, alpha=0.55, lw=0)
+            a3.plot(gy[m], Z[i, m], color=col, lw=1.0, label=f"{f:.0%} of length")
+        a3.set_aspect("equal"); a3.set_xlabel("chord [mm]" + ("" if sp.seed_body else "  (leading edge right)"))
+        a3.set_ylabel("z [mm]"); a3.legend(fontsize=7, ncol=4, loc="upper left")
+        a3.set_title("Sections across the wing, true scale: golden-section spine sloping into "
+                     "the membrane; bumps are veins, the lip at the left the marginal vein",
+                     fontsize=8)
     fig.tight_layout(); fig.savefig(path, dpi=130); plt.close(fig)
+
+
+def render_detail(sp, c_max, k, info, path):
+    """High-resolution raking-light view of one wing's top surface (the heightfield the
+    STL is cut from), for comparing with the reference photographs in SPECIES.md."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.path import Path
+    X0, Y0, dx, Z = info["field"]
+    nx, ny = Z.shape
+    gx, gy = X0 + dx * np.arange(nx), Y0 + dx * np.arange(ny)
+    GX, GY = np.meshgrid(gx, gy, indexing="ij")
+    pts = np.column_stack([GX.ravel(), GY.ravel()])
+    inside = np.zeros(nx * ny, bool)
+    for poly in outline_xs(sp, c_max, k).to_polygons():
+        inside |= Path(np.asarray(poly)).contains_points(pts)
+    inside = inside.reshape(Z.shape)
+    ls = matplotlib.colors.LightSource(azdeg=300, altdeg=30)
+    tint = matplotlib.colors.LinearSegmentedColormap.from_list("samara", ["#e8c98f", "#8a5a24"])
+    rgb = ls.shade(Z.T, cmap=tint, vert_exag=4, blend_mode="soft", vmin=T_MEM, vmax=Z.max(),
+                   dx=dx, dy=dx)
+    rgb[~inside.T] = (0.06, 0.06, 0.06, 1.0)
+    fig, ax = plt.subplots(figsize=(14, 14 * (gy[-1] - gy[0]) / (gx[-1] - gx[0]) + 0.6))
+    ax.imshow(rgb, origin="lower", extent=[gx[0], gx[-1], gy[0], gy[-1]], interpolation="bilinear")
+    nc = info["nut_c"]
+    a, b = 0.5 * sp.nut_len * sp.L * k, 0.5 * sp.nut_wid * sp.L * k
+    th = np.linspace(0, 2 * np.pi, 200)
+    ax.plot(nc[0] + a * np.cos(th), nc[1] + b * np.sin(th), color="#c9a46a", lw=1)
+    ax.set_aspect("equal"); ax.axis("off")
+    ax.set_title(f"{sp.name}: wing surface at {k:g}× (raking light, relief ×4; nut outlined)",
+                 fontsize=10, color="0.2")
+    fig.tight_layout(); fig.savefig(path, dpi=160, facecolor="white"); plt.close(fig)
 
 
 def render_lineup(results, path):
@@ -629,7 +889,9 @@ def build(do_predict=True, do_render=True, out=OUT):
                          I_spin=spin_inertia(mp)))
         parts[key] = (V, F)
         if do_render:
-            render(sp, c_max, k, mp, out / f"render_{key}.png", pred)
+            render(sp, c_max, k, mp, out / f"render_{key}.png", pred, info)
+            if not sp.pair_angle:
+                render_detail(sp, c_max, k, info, out / f"wing_{key}.png")
         lineup.append((sp, c_max))
     if do_render:
         render_lineup(lineup, out / "lineup.png")
@@ -728,6 +990,41 @@ def write_outputs(rows, problems, plates, out=OUT):
               "| file | parts |", "|---|---|"]
         L += [f"| 3mf/{k}.3mf | {', '.join(v)} |" for k, v in plates.items()]
         L += [""]
+    L += ["## Wing structure", "",
+          "The wing is one heightfield over the outline, flat on the bed, so it prints with "
+          "no supports and no stepped layers of its own (the slicer's 0.12 mm layers are the "
+          "only steps):", "",
+          f"- **Spine** (maples: the leading-edge vein bundle; ash, tulip tree: the midrib). "
+          f"Crest thickness spine_t·k at the root (sycamore {SPECIES['acer_pseudoplatanus'].spine_t:g} mm "
+          f"natural), φ² thinner at the tip. Across the chord it is a golden-section profile: "
+          f"bulb width w = chord/φ³, a blunt quarter-ellipse nose rising from crest/φ² at the "
+          f"edge to the crest at w/φ, then falling by φ² per bulb width into the membrane, "
+          f"faded to exactly the membrane φ² bulb widths behind the crest. Spine scale for "
+          f"this build: {SPINE_SCALE:g} (`--spine-scale`).",
+          f"- **Membrane** {T_MEM} mm (3 layers), the thinnest a 0.4 mm nozzle prints well.",
+          "- **Veins**: primaries leave the spine's slope all along the wing (maples: the "
+          "first ones out of the nut), sweep toward the tip and turn to meet the free edge "
+          "square-on; each ends in a Y and most arms fork again, so the vein ends spread "
+          "evenly along the edge. Cos² ridges " + ", ".join(
+              f"{w:g} mm wide × {h:g} mm high" for w, h in VEIN_GEN) + " by generation.",
+          f"- **Marginal vein**: a {RIM[0]:g} mm × {RIM[1]:g} mm lip along the free edge, which "
+          "carries the thin edge (it is what stops real samaras tearing further).",
+          "- **Edge raggedness**: the free edge wobbles (≈1/f spectrum, RMS edge_amp × max "
+          "chord) and has a few small nicks; the leading edge stays smooth. Seeded by the "
+          "species name, so every build is identical.",
+          "- Where the wing is thicker than the top + bottom shells (1.6 mm) the slicer fills "
+          "it at 15 % gyroid; the mass and CG above count that.", "",
+          "## Reference photographs", "",
+          "Public-domain focus-stacked macro scans by the USGS Bee Inventory and Monitoring "
+          "Lab (Eastern Ecological Science Center), silver maple (*Acer saccharinum*), "
+          "5616 px wide. The vein layout, the Y-forks, the marginal vein and the ragged "
+          "trailing edge above are read from these:", "",
+          "- Whole samara, wing venation from nut to tip: "
+          "https://www.usgs.gov/media/images/silver-maple-samara-whole-md-pg-county",
+          "- Trailing edge close-up (forking veins, marginal vein, frayed edge): "
+          "https://www.usgs.gov/media/images/silver-maple-samara-wing-prince-georges-county-md",
+          "- Seed head (nut) and the vein bundle leaving it: "
+          "https://www.usgs.gov/media/images/silver-maple-samara-head-pg-county-md", ""]
     L += ["## Sources", ""] + [f"- {v}" for v in REF.values()]
     L += ["", "## Notes per species", ""] + [f"- **{s.key}**: {s.notes}" for s in SPECIES.values()]
     L += ["", "## Checks", ""]
@@ -740,7 +1037,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("--no-predict", action="store_true")
     ap.add_argument("--no-render", action="store_true")
+    ap.add_argument("--spine-scale", type=float, default=1.0,
+                    help="scale every spine's thickness (1 = bulbous, as photographed; "
+                         "0.6 = lighter, nearer the similar mass)")
     a = ap.parse_args()
+    global SPINE_SCALE
+    SPINE_SCALE = a.spine_scale
     rows, parts, problems = build(not a.no_predict, not a.no_render)
     plates, p2 = write_plates(parts)
     problems += p2
