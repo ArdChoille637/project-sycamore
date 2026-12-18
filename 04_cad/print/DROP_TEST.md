@@ -197,8 +197,10 @@ How to read it:
 ## 8. Natural-shape samaras (`04_cad/species/`)
 
 `python 04_cad/species_kit.py` prints whole samaras instead of blades on a hub: one
-piece per seed, with the outline, leading-edge vein, fanned secondary veins and the
-seed nut of a real species, enlarged k times. Parts, masses and predictions are in
+piece per seed, with the outline, a bulbous leading-edge spine that slopes smoothly into
+the thin membrane, branching (Y-forked) veins, a marginal vein along a slightly ragged
+trailing edge and the seed nut of a real species, enlarged k times (wing structure and
+the reference photographs it follows: SPECIES.md § Wing structure). Parts, masses and predictions are in
 [`../species/SPECIES.md`](../species/SPECIES.md); the natural numbers and their sources
 are listed there too.
 
@@ -229,10 +231,13 @@ print is nut-heavy and you should log it as it is.
 **Why that mass.** A real seed enlarged k times would weigh k³ times as much and fall √k
 times faster. The printed wing cannot be k times as thick as a real one, so the print
 gets the k³ mass from a thin wing plus ballast in the nut. For sycamore maple this works
-exactly at k = 3.25. Ash and tulip tree come out 10–14 % heavier than similar. The Norway
-maple seed is so light (0.21 kg/m² for the whole samara) that even the bare 0.44 mm wing
-is too heavy at any scale that fits the bed. Its print is 1.4 times similar and the 180°
-pair 2 times. The predictions use the weighed mass, so the comparison is still fair; just
+only if the wing is very thin. With the bulbous spine (2026-12-18) the bare sycamore print
+is heavy for its size, so it prints at the largest k that fits the bed (5.25; similar would
+be k = 7) and ends up 1.23 times similar; ash and tulip tree are about 1.4 times. The
+Norway maple seed is so light (0.21 kg/m² for the whole samara) that no printed wing
+reaches similar mass: its print is 2.3 times similar and the 180° pair 2.8 times.
+`python 04_cad/species_kit.py --spine-scale 0.6` builds a lighter spine that comes closer
+to similar mass, at the cost of the thick edge. The predictions use the weighed mass, so the comparison is still fair; just
 expect those prints to fall faster than the scaled-up seed.
 
 **Release.** Hold the print by the wing tip, nut down, and let go without pushing, as a
@@ -259,15 +264,18 @@ about their own long axis while the whole seed slowly precesses (Schaeffer & Dic
 **What is faithful and what is not.**
 - Faithful: length and projected area of each species, from the cited papers; whole-seed
   mass scaled by k³; centre of mass for the maples; the nut on the leading-edge side
-  (maple) or on the centre line (ash, tulip tree); a thick leading-edge vein; the angle
-  between the wings of a pair.
+  (maple) or on the centre line (ash, tulip tree); a thick, rounded leading-edge spine
+  tapering into a thin membrane; the angle between the wings of a pair.
 - Calibrated, not measured: the outline curves. No digitised outline was available, so
   each is a smooth curve (narrow neck, widest point, round or pointed tip) scaled until
-  its area matches the published area. Vein layout is illustrative.
+  its area matches the published area. The spine's golden-section profile and the vein
+  layout follow the reference photographs but are not measured sections.
 - Simplified: the wing is flat (natural wings are slightly cambered and, in European
-  ash, slightly twisted); the nut is a dome with a flat bottom; the membrane is uniform
-  where the natural one thins toward the trailing edge; the printed section is
-  flat-bottomed.
+  ash, slightly twisted); the nut is a dome with a flat bottom; the membrane is a uniform
+  0.44 mm (the printer's minimum) between the veins; the printed section is
+  flat-bottomed, so all the relief is on the top face. The spine is denser than the
+  natural fibre bundle (PLA, 15 % gyroid inside), which is why the prints are heavier
+  than similar.
 - Model check before trusting it: the BEM reproduces the sycamore seed (0.97 m/s at
   232 mg, as published) but gives 0.59 m/s for the Norway maple seed where Nave et al.
   measured 1.10 m/s. For Norway maple, trust the similarity number; the drops will say
