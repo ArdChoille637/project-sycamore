@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Project Samara: printed test kit (covers)</title>
+<style>
+/* Front and back cover. The green band sits under the punch holes, so it carries no text.
+    The extra 0.5 in on the left is the binding margin
+   (hole punch or spiral); the back cover mirrors it on the right. */
+@page { size: letter; margin: 0; }
+html { font-family: Inter, "Helvetica Neue", Arial, sans-serif; color: #111; }
+body { margin: 0; }
+.page { width: 8.5in; height: 11in; box-sizing: border-box; position: relative; break-after: page; overflow: hidden; }
+.front { padding: 0.9in 0.8in 0.7in 1.3in; }
+.front .band { position: absolute; left: 0; top: 0; bottom: 0; width: 0.95in; background: #1d4a36; }
+.kicker { font-size: 10pt; letter-spacing: 2.5pt; text-transform: uppercase; color: #2e6b4f; font-weight: 600; }
+h1 { font-size: 54pt; line-height: 1.0; margin: 10pt 0 6pt; letter-spacing: -1.5pt; }
+.sub { font-size: 20pt; font-weight: 500; color: #333; margin: 0 0 4pt; }
+.subsub { font-size: 11.5pt; color: #444; margin: 0; }
+.rule { height: 2pt; width: 1.4in; background: #2e6b4f; margin: 22pt 0 22pt; }
+.hero { margin: 6pt -0.1in 0 -0.1in; text-align: center; }
+.hero img { width: 100%; }
+.cap { font-size: 8pt; color: #555; margin-top: 2pt; }
+.families { display: flex; gap: 14pt; margin: 22pt 0 0; }
+.families div { flex: 1; border-top: 1pt solid #999; padding-top: 5pt; font-size: 9pt; line-height: 1.35; }
+.families b { display: block; font-size: 10pt; margin-bottom: 2pt; }
+.meta { position: absolute; left: 1.3in; right: 0.8in; bottom: 0.7in; font-size: 9pt; color: #333; }
+.meta table { border-collapse: collapse; width: 100%; }
+.meta td { padding: 3pt 0; border-bottom: 0.5pt solid #bbb; vertical-align: bottom; }
+.meta td.k { width: 1.4in; color: #555; }
+.meta .ind { margin-bottom: 10pt; font-size: 9.5pt; }
+.back { padding: 0.9in 1.3in 0.7in 0.8in; }
+.back .foot { position: absolute; left: 0.8in; right: 1.3in; bottom: 0.7in; font-size: 8.5pt; color: #555;
+  border-top: 1pt solid #2e6b4f; padding-top: 6pt; display: flex; justify-content: space-between; }
+</style></head>
+<body>
+
+<section class="page front">
+  <div class="band"></div>
+  <div class="kicker">Workbench reference</div>
+  <h1>Project Samara</h1>
+  <p class="sub">Printed test kit</p>
+  <p class="subsub">Every printed test model: what to print, how to build and ballast it, how to drop it, what to log, and what the models predict.</p>
+  <div class="rule"></div>
+  <div class="hero">
+    <img src="../species/lineup.png" alt="Natural-shape samara outlines">
+  </div>
+  <div class="families">
+    <div><b>A · Drop-test rotors</b>Half-scale blades on 1–4 blade hubs: baseline, twin, tri, quad, Sycamore A, optimum.</div>
+    <div><b>B · Natural-shape samaras</b>Sycamore maple, Norway maple, white ash, tulip tree, and two maple pairs.</div>
+    <div><b>C · Hybrid prototypes</b>Full-size thick-wing craft with a mode switch: Nymph, Tymbal, Tegmen.</div>
+  </div>
+  <div class="meta">
+    <p class="ind">An independent research project.</p>
+    <table>
+      <tr><td class="k">Version</td><td>{{VERSION}}</td></tr>
+      <tr><td class="k">Printer</td><td>Bambu Lab A1 Combo · PLA Basic · 0.12 mm Fine</td></tr>
+      <tr><td class="k">Copy belongs to</td><td>&nbsp;</td></tr>
+      <tr><td class="k">Test dates</td><td>&nbsp;</td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="page back">
+  <div class="foot"><span>Project Samara · printed test kit</span><span>{{VERSION}}</span></div>
+</section>
+
+</body></html>

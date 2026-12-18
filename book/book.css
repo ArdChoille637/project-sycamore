@@ -1,0 +1,46 @@
+/* Project Samara presentation book. Letter, printed double-sided, read in clear sleeves:
+   even margins (no binding gutter), page numbers centred in the footer. */
+@page { size: letter; margin: 0.5in 0.55in 0.62in 0.55in; }
+@page land { size: letter landscape; margin: 0.6in 0.55in 0.62in 0.55in; }
+
+/* fixed one-page sections */
+.pg { height: 9.82in; overflow: hidden; break-after: page; position: relative; box-sizing: border-box; }
+.run { font-size: 7.5pt; letter-spacing: 1.2pt; text-transform: uppercase; color: #6B6B6B; border-bottom: 0.6pt solid #bbb;
+       padding-bottom: 3pt; margin-bottom: 8pt; display: flex; justify-content: space-between; }
+.run b { color: var(--c, #2e6b4f); font-weight: 700; }
+.pg h1 { font-size: 26pt; line-height: 1.05; margin: 2pt 0 6pt; letter-spacing: -0.6pt; color: #111; }
+.pg h2 { font-size: 13pt; margin: 4pt 0 5pt; padding-bottom: 2pt; border-bottom: 1.2pt solid var(--c, #2e6b4f); color: #111; }
+.pg h3 { font-size: 10.5pt; margin: 8pt 0 3pt; }
+.pg p, .pg li { font-size: 9.6pt; line-height: 1.4; }
+.lede { font-size: 11pt !important; line-height: 1.45 !important; color: #222; }
+.opener { border-left: 5pt solid var(--c, #2e6b4f); padding: 2pt 0 2pt 12pt; margin-bottom: 10pt; }
+.opener .num { font-size: 10pt; letter-spacing: 2.5pt; text-transform: uppercase; color: var(--c, #2e6b4f); font-weight: 700; }
+.box { background: #f6f6f2; border: 0.5pt solid #bbb; padding: 5pt 9pt; margin: 6pt 0; }
+.box p, .box li { font-size: 9pt; }
+.cols { display: flex; gap: 16pt; }
+.cols > div { flex: 1; }
+
+figure { margin: 6pt 0 10pt; break-inside: avoid; text-align: center; }
+figure img { max-width: 100%; display: block; margin: 0 auto; object-fit: contain; }
+figcaption { text-align: left; font-size: 8.6pt; line-height: 1.38; color: #222; margin-top: 4pt; }
+figcaption b { color: #111; }
+.still img { border: 0.5pt solid #999; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt 12pt; }
+.grid2 figure { margin: 2pt 0 4pt; }
+.grid2 figcaption { font-size: 8pt; }
+
+table.facts { width: 100%; border-collapse: collapse; font-size: 8.6pt; margin: 4pt 0 8pt; }
+table.facts th, table.facts td { border: 0.5pt solid #999; padding: 3pt 5pt; text-align: left; vertical-align: top; }
+table.facts th { background: #e6efe9; }
+table.facts td.n { white-space: nowrap; font-weight: 600; }
+.sec-aero { --c: #1f5f99; } .sec-fire { --c: #b4541a; } .sec-swarm { --c: #2e7d4f; }
+.sec-cfd { --c: #6a3d9a; } .sec-cad { --c: #1d4a36; } .sec-front { --c: #2e6b4f; }
+
+.tag.render { background: #fff3e0; color: #7a3e00; border: 0.5pt solid #7a3e00; }
+.toc td { padding: 3.5pt 5pt; font-size: 9.4pt; }
+.toc td.p { text-align: right; width: 0.6in; font-variant-numeric: tabular-nums; }
+.toc tr.part td { font-weight: 700; border-top: 0.8pt solid #333; }
+
+/* the printed test kit flows after the fixed pages; drop its own cover band look a little */
+.kit h1 { font-size: 22pt; }
+.kit .landscape { page: land; }

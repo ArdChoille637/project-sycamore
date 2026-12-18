@@ -1,0 +1,45 @@
+@page { size: letter; margin: 0.55in 0.6in 0.6in 1.1in; }   /* 0.5 in extra on the left for binding */
+@page land { size: letter landscape; margin: 0.85in 0.5in 0.95in 0.5in; }   /* binding edge is the top or bottom once the page is turned, so both get room */
+html { font-family: Inter, "Helvetica Neue", Arial, sans-serif; font-size: 8.9pt; line-height: 1.32; color: #111; }
+body { margin: 0; }
+h1 { font-size: 21pt; margin: 0 0 6pt; letter-spacing: -0.3pt; }
+h2 { font-size: 13pt; margin: 12pt 0 5pt; padding-bottom: 2pt; border-bottom: 1.2pt solid #2e6b4f; color: #1d4a36; break-after: avoid; }
+h3 { font-size: 10.5pt; margin: 9pt 0 4pt; break-after: avoid; }
+p { margin: 3pt 0 5pt; }
+ul, ol { margin: 3pt 0 5pt; padding-left: 16pt; }
+li { margin: 1.5pt 0; }
+code { font-family: "JetBrains Mono", Menlo, monospace; font-size: 0.86em; }
+pre { background: #f3f3f0; border: 0.5pt solid #ccc; padding: 5pt 7pt; font-size: 8.3pt; margin: 4pt 0 6pt; }
+pre code { font-size: 1em; }
+table { border-collapse: collapse; width: 100%; margin: 3pt 0 6pt; font-size: 8.3pt; break-inside: avoid; }
+th, td { border: 0.5pt solid #999; padding: 2pt 4pt; text-align: left; vertical-align: top; }
+th { background: #e6efe9; font-weight: 600; }
+.cover { border-left: 4pt solid #2e6b4f; padding: 2pt 0 2pt 10pt; margin-bottom: 8pt; }
+.cover p { font-size: 9.8pt; }
+.legend { background: #f6f6f2; border: 0.5pt solid #bbb; padding: 4pt 8pt; margin: 6pt 0; font-size: 8.6pt; }
+.legend p { margin: 2pt 0; }
+.tag { display: inline-block; font-size: 6.8pt; font-weight: 700; padding: 0.5pt 3pt; border-radius: 2pt; letter-spacing: 0.3pt; vertical-align: 0.5pt; white-space: nowrap; }
+.tag.sim { background: #dbe8f7; color: #18467a; border: 0.5pt solid #18467a; }
+.tag.pub { background: #f6ecd3; color: #6b4a00; border: 0.5pt solid #6b4a00; }
+.tag.est { background: #ececec; color: #333; border: 0.5pt solid #555; }
+.tag.none { background: #fff; color: #a3261b; border: 0.5pt solid #a3261b; }
+.figrow { text-align: center; margin: 4pt 0; break-inside: avoid; }
+.figrow img { max-width: 72%; max-height: 2.2in; }
+.figrow.small img { max-width: 62%; max-height: 1.45in; }
+.pb { break-after: page; }
+.landscape { page: land; }
+table.hdr td { height: 18pt; font-size: 8pt; }
+table.hdr td:nth-child(odd) { background: #e6efe9; font-weight: 600; width: 1%; white-space: nowrap; }
+table.log { font-size: 7.4pt; table-layout: fixed; }
+table.log th { text-align: center; padding: 1.5pt 2pt; font-size: 7pt; }
+table.log td { height: 19.5pt; padding: 1pt 2pt; }
+table.log th.notes { width: 13%; }
+table.log th.des { width: 6.5%; }
+table.log tr.ex td { background: #eeeeee; color: #555; font-style: italic; height: 14pt; }
+.foot { font-size: 7.6pt; color: #444; }
+.tight table { font-size: 7.5pt; }
+.tight td:first-child, .tight td:nth-child(2) { white-space: nowrap; }
+.tight { font-size: 8.4pt; }
+.tight th, .tight td { padding: 1.5pt 3.5pt; }
+.tight p { margin: 2pt 0 4pt; }
+.figrow.small img[src*="lineup"] { max-width: 92%; max-height: 1.5in; }
