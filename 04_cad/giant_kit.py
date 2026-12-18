@@ -34,6 +34,8 @@ import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import species_kit as sk                 # noqa: E402
+sk.LATTICE = None    # the 15x split keeps the solid spine: its pins and splice strips run
+                     # through the spine, and its cells would need their own design
 import print_kit as pk                   # noqa: E402
 import samara_wireframe as sw            # noqa: E402
 
