@@ -281,6 +281,15 @@ about their own long axis while the whole seed slowly precesses (Schaeffer & Dic
   measured 1.10 m/s. For Norway maple, trust the similarity number; the drops will say
   which is right.
 
+### 8.x Hollow spine and coupons (2026-12-18)
+
+The maple prints now have a hollow, lattice-filled spine (see `species/SPECIES.md`,
+"Hollow spine"). Before trusting it, print the spine bending coupons
+(`04_cad/coupons/3mf/plate_coupons.3mf`) and run the three-point bend in
+`04_cad/coupons/COUPONS.md`; `python 04_cad/coupon_kit.py analyze log.csv` turns the
+readings into stiffness per gram against the old solid-plus-gyroid spine (coupon A).
+If the lattice coupons do not beat A, rebuild the species with `--solid-spine`.
+
 ## Caveats
 
 - The print is a half-scale model at lower Reynolds number (tip Re roughly 0.35× full

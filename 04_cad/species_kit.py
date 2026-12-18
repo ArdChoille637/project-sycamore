@@ -5,6 +5,10 @@ Wing structure (2026-12-18): the wing is a smooth heightfield, not stacked slabs
 bulbous golden-section spine along the leading edge (midrib for ash / tulip tree) that
 slopes in one streamlined run into a thin membrane, carried by branching veins and a
 marginal vein along the ragged free edge. See wing_field() and SPECIES.md.
+Later the same day: the maple spines are hollow, thin skins over a filleted, graded
+lattice (spine_lattice.py; --solid-spine for the old solid spine), and the plates come
+again as experimental Bambu Studio projects whose modifiers lay the membrane's print
+lines along the veins (vein_infill.py, bambu3mf.py → species/3mf/vein/).
 
 The drop kit (print_kit.py) and the hybrid prototypes (hybrid_kit.py) fly simplified
 blades on a printed hub. This module prints whole samaras instead: one piece per seed,
@@ -60,6 +64,9 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
+import spine_lattice as sl
+import vein_infill as vi
+
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import print_kit as pk                   # noqa: E402  (mesh helpers, 3MF, predictions)
@@ -79,6 +86,8 @@ VEIN_GEN = [(1.3, 0.40), (1.05, 0.32), (0.9, 0.24)]
 RIM = (1.2, 0.20)  # trailing-edge marginal vein (width, height above the membrane)
 SPINE_SCALE = 1.0  # multiplies every species' spine_t (--spine-scale: < 1 lighter, closer
                    # to similar mass; 1 = the bulbous spine of the reference photographs)
+LATTICE = sl.DEFAULT  # hollow spine with a filleted, graded lattice (spine_lattice.py);
+#                       None (--solid-spine) = the old solid shell + slicer infill
 MESH_TOL = 0.02    # mesh simplification tolerance [mm] (keeps the STL files small)
 NUT_WALL = 1.2    # nut wall around the ballast pocket
 NUT_FLOOR = 0.8   # pocket floor
@@ -431,6 +440,46 @@ def wing_field(sp, c_max, k, dx=DX_FIELD):
     return X0, Y0, dx, Z
 
 
+def _inside_grid(xs, X0, Y0, dx, shape):
+    """Bool grid: True inside the planform outline (CrossSection xs)."""
+    from matplotlib.path import Path
+    gx, gy = X0 + dx * np.arange(shape[0]), Y0 + dx * np.arange(shape[1])
+    GX, GY = np.meshgrid(gx, gy, indexing="ij")
+    pts = np.column_stack([GX.ravel(), GY.ravel()])
+    inside = np.zeros(pts.shape[0], bool)
+    for poly in xs.to_polygons():
+        inside ^= Path(np.asarray(poly)).contains_points(pts)
+    return inside.reshape(shape)
+
+
+def vein_polylines(sp, c_max, k):
+    """The vein network in print coordinates [mm] (the same curves wing_field raises)."""
+    x, yl, yt, c = (v * k for v in edges(sp, c_max))
+    x0w, Lk = sp.wing_x0 * sp.L * k, sp.L * k
+    out = []
+    for xiv, s, gen, side in vein_network(sp):
+        keep = xiv < 0.97
+        if keep.sum() < 2:
+            continue
+        xv = x0w + xiv[keep] * (Lk - x0w)
+        cv = np.interp(xv, x, c)
+        yv = side * s[keep] * 0.5 * cv if sp.seed_body else np.interp(xv, x, yl) - s[keep] * cv
+        out.append(np.column_stack([xv, yv]))
+    return out
+
+
+def vein_zones(sp, c_max, k, info):
+    """Membrane zones with the local vein direction: [(shapely polygon, angle_deg)]."""
+    X0, Y0, dx, Z = info["field"]
+    xs = outline_xs(sp, c_max, k)
+    mask = _inside_grid(xs, X0, Y0, dx, Z.shape) & (Z <= T_MEM + vi.MEMBRANE_MAX)
+    nc, a = info["nut_c"], 0.5 * sp.nut_len * sp.L * k
+    gx = X0 + dx * np.arange(Z.shape[0])
+    mask &= (gx > nc[0] + a)[:, None]                     # not under the nut
+    th = vi.direction_field(vein_polylines(sp, c_max, k), X0, Y0, dx, Z.shape, mask)
+    return vi.zones(th, X0, Y0, dx)
+
+
 def heightfield_manifold(X0, Y0, dx, Z):
     """Closed solid between z = 0 and z = Z over the grid (top surface follows Z)."""
     import manifold3d as m3
@@ -465,10 +514,18 @@ def samara_part(sp, c_max, k):
     xs = outline_xs(sp, c_max, k)
     X0, Y0, dx, Z = wing_field(sp, c_max, k)
     body = xs.extrude(float(Z.max()) + 1.0) ^ heightfield_manifold(X0, Y0, dx, Z).simplify(0.5 * MESH_TOL)
-
-    # nut / seed body: half-ellipsoid dome, flat bottom, ballast pocket open at the top
     nc = _nut_centre(sp) * k
     a, b = 0.5 * sp.nut_len * sp.L * k, 0.5 * sp.nut_wid * sp.L * k
+
+    # hollow spine: cells cut out of the thick part of the wing, from just past the nut
+    lat = None
+    if LATTICE is not None:
+        inside = _inside_grid(xs, X0, Y0, dx, Z.shape)
+        cav, lat = sl.lattice_cavity(X0, Y0, dx, Z, inside, (nc[0] + a + 1.0, sp.L * k), LATTICE)
+        if cav is not None:
+            body = body - cav
+
+    # nut / seed body: half-ellipsoid dome, flat bottom, ballast pocket open at the top
     h = max(sp.nut_t * sp.L * k, NUT_FLOOR + 2.0)
     dome = m3.Manifold.sphere(1.0, 96).scale([a, b, h]).translate([nc[0], nc[1], 0.0])
     dome = dome ^ pk._box(nc[0] - a - 1, nc[0] + a + 1, nc[1] - b - 1, nc[1] + b + 1, 0.0, h + 1)
@@ -491,9 +548,11 @@ def samara_part(sp, c_max, k):
     wing = body - dome
     core = (wing ^ wing.translate([0, 0, -0.5 * SHELL])
             ^ pk._box(-5, sp.L * k + 5, -1e3, 1e3, 0.5 * SHELL, 100.0))
+    if lat is not None and lat["n_cells"]:
+        core = core - sl.zone_prism(X0, Y0, dx, lat["zone"])   # thin skins + webs: all solid
     part = part.simplify(MESH_TOL) ^ pk._box(-1e3, 1e3, -1e3, 1e3, 0.0, 1e3)   # keep z ≥ 0
     return part, dict(nut_c=nc, nut_h=h, pocket_mm3=pocket_vol, c_max_mm=c_max * k, nut=nut,
-                      core=core, field=(X0, Y0, dx, Z))
+                      core=core, field=(X0, Y0, dx, Z), lattice=lat)
 
 
 def pair_part(sp, c_max, k):
@@ -733,8 +792,9 @@ def render(sp, c_max, k, mp, path, pred, info=None):
     tri = F
     # planform: draw faces that point up, coloured by height (vein, ribs, nut stand out)
     nrm = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
-    up = nrm[:, 2] > 0
-    import matplotlib.tri as mtri
+    up = np.flatnonzero(nrm[:, 2] > 0)
+    up = up[np.argsort(V[F[up]][:, :, 2].mean(1))]     # draw low faces first: the cell floors
+    import matplotlib.tri as mtri                       # inside the spine stay hidden
     tr = mtri.Triangulation(V[:, 0], V[:, 1], tri[up])
     # raking light from the upper left so the spine's slope and the low veins read
     n1 = nrm[up] / (np.linalg.norm(nrm[up], axis=1, keepdims=True) + 1e-12)
@@ -775,6 +835,11 @@ def render(sp, c_max, k, mp, path, pred, info=None):
             yle, yte = np.interp(xv, x, yl), np.interp(xv, x, yt)
             m = (gy <= yle) & (gy >= yte)
             a3.fill_between(gy[m], 0, Z[i, m], color=col, alpha=0.55, lw=0)
+            lat = info.get("lattice")
+            if lat is not None and lat.get("n_cells"):
+                cm = lat["cav"][i] & m
+                a3.fill_between(gy, lat["floor"][i], lat["ceil"][i], where=cm, color="white",
+                                lw=0, interpolate=False)
             a3.plot(gy[m], Z[i, m], color=col, lw=1.0, label=f"{f:.0%} of length")
         a3.set_aspect("equal"); a3.set_xlabel("chord [mm]" + ("" if sp.seed_body else "  (leading edge right)"))
         a3.set_ylabel("z [mm]"); a3.legend(fontsize=7, ncol=4, loc="upper left")
@@ -817,6 +882,60 @@ def render_detail(sp, c_max, k, info, path):
     fig.tight_layout(); fig.savefig(path, dpi=160, facecolor="white"); plt.close(fig)
 
 
+def render_spine(sp, c_max, k, info, zones, path):
+    """The hollow spine's cells from above, sections through them, and the membrane's
+    vein-direction zones (each zone's print direction drawn as a short line)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    lat = info.get("lattice")
+    X0, Y0, dx, Z = info["field"]
+    nx, ny = Z.shape
+    gx, gy = X0 + dx * np.arange(nx), Y0 + dx * np.arange(ny)
+    fig = plt.figure(figsize=(13, 8.5))
+    gs = fig.add_gridspec(3, 1, height_ratios=[1.5, 1.5, 0.8])
+    a1, a2, a3 = fig.add_subplot(gs[0]), fig.add_subplot(gs[1]), fig.add_subplot(gs[2])
+    inside = _inside_grid(outline_xs(sp, c_max, k), X0, Y0, dx, Z.shape)
+    img = np.where(inside, 0.72, 1.0)
+    if lat is not None and lat.get("n_cells"):
+        img = np.where(lat["cav"], 0.12, img)
+    a1.imshow(img.T, origin="lower", cmap="copper", vmin=0, vmax=1, extent=[gx[0], gx[-1], gy[0], gy[-1]])
+    n = lat["n_cells"] if lat else 0
+    a1.set_title(f"{sp.name} at {k:g}×: {n} cells in the spine (dark), webs and filleted feet "
+                 "between them", fontsize=9)
+    a1.set_aspect("equal"); a1.tick_params(labelsize=7)
+    cmap = plt.cm.twilight
+    a2.imshow(np.where(inside, 0.9, 1.0).T, origin="lower", cmap="gray", vmin=0, vmax=1,
+              extent=[gx[0], gx[-1], gy[0], gy[-1]])
+    for poly, ang in zones:
+        for g in getattr(poly, "geoms", [poly]):
+            X, Y = g.exterior.xy
+            a2.fill(X, Y, color=cmap(ang / 180), alpha=0.55, lw=0.4, ec="k")
+            p = g.representative_point()
+            L = 4.0
+            a2.plot([p.x - L * np.cos(np.radians(ang)), p.x + L * np.cos(np.radians(ang))],
+                    [p.y - L * np.sin(np.radians(ang)), p.y + L * np.sin(np.radians(ang))], "k-", lw=1.2)
+    for P in vein_polylines(sp, c_max, k):
+        a2.plot(P[:, 0], P[:, 1], color="0.25", lw=0.4)
+    a2.set_aspect("equal"); a2.tick_params(labelsize=7)
+    a2.set_xlim(gx[0], gx[-1]); a2.set_ylim(gy[0], gy[-1])
+    a2.set_title(f"membrane print direction: {len(zones)} zones following the veins "
+                 "(bars = extrusion direction)", fontsize=9)
+    x, yl, yt, _ = (v * k for v in edges(sp, c_max))
+    for f, col in zip((0.30, 0.55, 0.80), ("#7a4a12", "#b9772a", "#8aa05a")):
+        xv = f * sp.L * k
+        i = int(round((xv - X0) / dx))
+        yle, yte = np.interp(xv, x, yl), np.interp(xv, x, yt)
+        m = (gy <= yle + 0.5) & (gy >= yte)
+        a3.fill_between(gy[m], 0, Z[i, m], color=col, alpha=0.6, lw=0, label=f"{f:.0%} of length")
+        if lat is not None and lat.get("n_cells"):
+            a3.fill_between(gy, lat["floor"][i], lat["ceil"][i], where=lat["cav"][i] & m,
+                            color="white", lw=0)
+    a3.set_aspect("equal"); a3.legend(fontsize=7, loc="upper left"); a3.tick_params(labelsize=7)
+    a3.set_title("sections across the spine, true scale (white = cell)", fontsize=8)
+    fig.tight_layout(); fig.savefig(path, dpi=130); plt.close(fig)
+
+
 def render_lineup(results, path):
     """All species at natural size, side by side, with a 10 mm bar."""
     import matplotlib
@@ -847,7 +966,7 @@ def render_lineup(results, path):
 # ── build ──────────────────────────────────────────────────────────────────
 def build(do_predict=True, do_render=True, out=OUT):
     (out / "stl").mkdir(parents=True, exist_ok=True)
-    rows, parts, problems, lineup = [], {}, [], []
+    rows, parts, problems, lineup, zones = [], {}, [], [], {}
     for key, sp in SPECIES.items():
         c_max = calibrate(sp)
         s = choose_scale(sp, c_max)
@@ -888,6 +1007,9 @@ def build(do_predict=True, do_render=True, out=OUT):
                          rpm_bem=pred["rpm_bem"], Vd_bem_natural=nat_bem,
                          I_spin=spin_inertia(mp)))
         parts[key] = (V, F)
+        zones[key] = part_zones(sp, c_max, k, info)
+        if do_render and not sp.pair_angle:
+            render_spine(sp, c_max, k, info, zones[key], out / f"spine_{key}.png")
         if do_render:
             render(sp, c_max, k, mp, out / f"render_{key}.png", pred, info)
             if not sp.pair_angle:
@@ -895,7 +1017,27 @@ def build(do_predict=True, do_render=True, out=OUT):
         lineup.append((sp, c_max))
     if do_render:
         render_lineup(lineup, out / "lineup.png")
-    return rows, parts, problems
+    return rows, parts, problems, zones
+
+
+def part_zones(sp, c_max, k, info):
+    """Vein-direction zones in the printed part's frame (a pair: both wings)."""
+    from shapely import affinity
+    base = SPECIES.get(sp.key.replace("_pair", ""), sp)
+    if not sp.pair_angle:
+        return vein_zones(sp, c_max, k, info)
+    _, i1 = samara_part(base, c_max, k)
+    z1 = vein_zones(base, c_max, k, i1)
+    nc = i1["nut_c"]
+    t = (-nc[0] + 0.5 * base.nut_len * base.L * k * 0.6, -nc[1])
+    half = 0.5 * (180.0 - sp.pair_angle)
+    out = []
+    for poly, ang in z1:
+        p = affinity.translate(poly, *t)
+        out.append((affinity.rotate(p, half, origin=(0, 0)), (ang + half) % 180))
+        pm = affinity.scale(p, -1, 1, origin=(0, 0))
+        out.append((affinity.rotate(pm, -half, origin=(0, 0)), (180 - ang - half) % 180))
+    return out
 
 
 PLATES = {
@@ -906,37 +1048,106 @@ PLATES = {
 }
 
 
-def layout(objs, bed=pk.BED, gap=6.0):
-    """Stack parts along y (each rotated to lie along x); diagonal for a single long part."""
+def layout(objs, bed=pk.BED, gap=6.0, with_tf=False):
+    """Stack parts along y (each rotated to lie along x); diagonal for a single long part.
+    with_tf: also return each part's placement (angle [rad], shift) so that the placed
+    vertices are Rz(angle)·V + shift."""
     placed, y = [], gap
     for name, V, F in objs:
         ext = V.max(0) - V.min(0)
+        th = 0.0
         if ext[0] > bed[0] - 2 * gap:                       # too long: lay it on the diagonal
             th = np.arctan2(bed[1], bed[0])
             Rz = np.array([[np.cos(th), -np.sin(th), 0], [np.sin(th), np.cos(th), 0], [0, 0, 1]])
             V = V @ Rz.T
-        V = V - [V[:, 0].min(), V[:, 1].min(), 0.0] + [gap, y, 0.0]
-        placed.append((name, V, F))
+        sh = -np.array([V[:, 0].min(), V[:, 1].min(), 0.0]) + [gap, y, 0.0]
+        V = V + sh
+        placed.append((name, V, F, th, sh))
         y = V[:, 1].max() + gap
-    allV = np.vstack([v for _, v, _ in placed])
+    allV = np.vstack([p[1] for p in placed])
     if allV[:, 0].max() > bed[0] or allV[:, 1].max() > bed[1]:
         raise ValueError(f"does not fit {bed}: {allV.max(0)[:2].round(0)}")
-    off = (np.array(bed) - (allV.max(0)[:2] + allV.min(0)[:2])) / 2
-    return [(n, V + [off[0], off[1], 0.0], F) for n, V, F in placed]
+    off = np.r_[(np.array(bed) - (allV.max(0)[:2] + allV.min(0)[:2])) / 2, 0.0]
+    if with_tf:
+        return [(n, V + off, F, th, sh + off) for n, V, F, th, sh in placed]
+    return [(n, V + off, F) for n, V, F, _, _ in placed]
 
 
-def write_plates(parts, out=OUT):
+def write_plates(parts, out=OUT, zones=None):
+    """Plain plates (3mf/<plate>.3mf) and, given zones, Bambu Studio projects with the
+    vein-aligned membrane modifiers (3mf/vein/<plate>_vein.3mf, experimental)."""
+    import bambu3mf
     (out / "3mf").mkdir(parents=True, exist_ok=True)
     done, problems = {}, []
     for name, keys in PLATES.items():
         try:
-            objs = layout([(k, *parts[k]) for k in keys])
+            objs = layout([(k, *parts[k]) for k in keys], with_tf=True)
         except ValueError as e:
             problems.append(f"{name}: {e}")
             continue
-        pk.write_3mf(out / "3mf" / f"{name}.3mf", objs)
+        pk.write_3mf(out / "3mf" / f"{name}.3mf", [o[:3] for o in objs])
         done[name] = keys
+        if zones:
+            (out / "3mf" / "vein").mkdir(exist_ok=True)
+            obs = []
+            for key, V, F, th, sh in objs:
+                mods = []
+                for j, (poly, ang) in enumerate(zones[key]):
+                    Vm, Fm = pk._vf(vi.prism(poly).rotate([0, 0, float(np.degrees(th))])
+                                    .translate([float(sh[0]), float(sh[1]), 0.0]))
+                    d = (ang + np.degrees(th)) % 180
+                    mods.append((f"veins {d:.0f} deg", Vm, Fm,
+                                 dict(vi.SETTINGS, infill_direction=f"{d:.0f}")))
+                obs.append(dict(name=key, V=V, F=F, mods=mods))
+            bambu3mf.write_project(out / "3mf" / "vein" / f"{name}_vein.3mf", obs,
+                                   title=f"Project Samara {name} (vein-aligned membrane)")
     return done, problems
+
+
+def spine_notes():
+    """SPECIES.md lines on the spine's inside (hollow lattice or solid + infill)."""
+    if LATTICE is None:
+        return ["- Where the wing is thicker than the top + bottom shells (1.6 mm) the slicer "
+                "fills it at 15 % gyroid; the mass and CG above count that (`--solid-spine`)."]
+    q = LATTICE
+    return ["", "### Hollow spine (`spine_lattice.py`)", "",
+            f"From just past the nut, wherever the spine is at least {2 * q.skin + q.cav_min:.2f} mm "
+            f"thick, it is hollow: {q.skin:g} mm top and bottom skins ({q.wall_side:g} mm side wall "
+            f"in from the outline) over cells cut between vertical webs. Each web grows a "
+            f"{q.fillet:g} mm quarter-round foot where it meets a skin, and the cells have rounded "
+            "corners, so load passes from wall to web without a sharp corner (fillets cut the "
+            "stress peak at a strut joint and move failure away from it in printed lattices). "
+            "Three generations of web, each thinner: transverse webs "
+            f"({q.web_w[0]:g} mm) at a pitch of φ² × the local cavity height ({q.pitch_min:g}–"
+            f"{q.pitch_max:g} mm), so the cells shrink with the spine toward the tip and keep "
+            f"one shape; diagonals between them ({q.web_w[1]:g} mm, triangulated cells); and a "
+            f"crest web ({q.web_w[2]:g} mm) where the cavity is taller than {q.gen2_min_h:.2f} mm. "
+            "Webs are vertical and the ceilings arch off the feet, so nothing needs support; "
+            "the ceiling bridges at most one pitch.", "",
+            "On these drop prints the hollow spine weighs about the same as the old solid "
+            "skins with 15 % gyroid (the old spine was already mostly infill, and the membrane "
+            "and nut carry most of the mass); what changes is that the inside is a designed, "
+            "triangulated structure with thinner skins instead of the slicer's generic infill. "
+            "Whether that is stiffer per gram in PLA is what the bending coupons "
+            "(`04_cad/coupons/COUPONS.md`) are for. The ash and tulip-tree midribs are too thin "
+            "for cells and stay solid. `spine_<species>.png` shows the cells and sections; "
+            "`--solid-spine` builds the old spine."]
+
+
+def vein_notes():
+    return ["### Vein-aligned membrane (`vein_infill.py`, experimental)", "",
+            "The membrane is solid layers, so the slicer's line direction is its grain. "
+            "Natural samara wings set their fibre direction region by region, and spin does "
+            "not tension the membrane across the chord (it pulls along the span), so the grain "
+            "matters. The membrane is split into zones by the direction of the nearest vein "
+            f"(smoothed over {vi.SMOOTH:g} mm, binned to {vi.BIN_DEG:g}°); "
+            "`3mf/vein/<plate>_vein.3mf` carries one Bambu Studio modifier per zone that sets "
+            "`infill_direction` to that angle with the aligned-rectilinear pattern (every layer "
+            "the same way), so the lines run along the veins. These project files were written "
+            "from Bambu Studio's file-format source and have not been opened in Bambu Studio "
+            "yet. If one does not open, or the object list shows no \"veins … deg\" "
+            "modifiers, print the plain plate in `3mf/` instead. The zones and their angles are "
+            "drawn in `spine_<species>.png`."]
 
 
 def write_outputs(rows, problems, plates, out=OUT):
@@ -1012,8 +1223,7 @@ def write_outputs(rows, problems, plates, out=OUT):
           "- **Edge raggedness**: the free edge wobbles (≈1/f spectrum, RMS edge_amp × max "
           "chord) and has a few small nicks; the leading edge stays smooth. Seeded by the "
           "species name, so every build is identical.",
-          "- Where the wing is thicker than the top + bottom shells (1.6 mm) the slicer fills "
-          "it at 15 % gyroid; the mass and CG above count that.", "",
+          ] + spine_notes() + [""] + vein_notes() + ["",
           "## Reference photographs", "",
           "Public-domain focus-stacked macro scans by the USGS Bee Inventory and Monitoring "
           "Lab (Eastern Ecological Science Center), silver maple (*Acer saccharinum*), "
@@ -1040,11 +1250,15 @@ def main():
     ap.add_argument("--spine-scale", type=float, default=1.0,
                     help="scale every spine's thickness (1 = bulbous, as photographed; "
                          "0.6 = lighter, nearer the similar mass)")
+    ap.add_argument("--solid-spine", action="store_true",
+                    help="the old solid spine (skins + slicer infill), no lattice cells")
     a = ap.parse_args()
-    global SPINE_SCALE
+    global SPINE_SCALE, LATTICE
     SPINE_SCALE = a.spine_scale
-    rows, parts, problems = build(not a.no_predict, not a.no_render)
-    plates, p2 = write_plates(parts)
+    if a.solid_spine:
+        LATTICE = None
+    rows, parts, problems, zones = build(not a.no_predict, not a.no_render)
+    plates, p2 = write_plates(parts, zones=zones)
     problems += p2
     write_outputs(rows, problems, plates)
     print((OUT / "SPECIES.md").read_text())

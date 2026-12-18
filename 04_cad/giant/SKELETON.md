@@ -4,7 +4,7 @@ The sycamore samara (`species_kit.py`, "Sycamore A") far above drop-test size. S
 
 ## 15x split print (PETG, Bambu Lab A1)
 
-671 × 240 mm, nut 70 mm tall, 3 pieces (one per plate), estimated 350 g PETG (spine and nut at 15 % gyroid inside 2 walls, the rest solid). Membrane 1.2 mm (6 × 0.2 mm layers), veins and the edge rim scaled ×2.86 from the small print.
+671 × 240 mm, nut 70 mm tall, 3 pieces (one per plate), estimated 348 g PETG (spine and nut at 15 % gyroid inside 2 walls, the rest solid). Membrane 1.2 mm (6 × 0.2 mm layers), veins and the edge rim scaled ×2.86 from the small print.
 
 | file | footprint [mm] | watertight |
 |---|---|---|
@@ -14,9 +14,22 @@ The sycamore samara (`species_kit.py`, "Sycamore A") far above drop-test size. S
 
 Plates: `x15/plate1.3mf` … `plate3.3mf` (each piece with the splice strip for the seam after it). Print flat, no supports, 0.2 mm layers.
 
-**Joints.** At each cut x = 223 mm: 2 pins; x = 446 mm: 2 pins. Pins are Ø3 × 30 mm carbon rod (half in each piece) in Ø3.25 mm holes through the spine, which is thick enough there (≥ 6.5 mm). Glue the faces (CA or 2-part epoxy for PETG), then glue the 18 × 0.6 mm splice strip across the seam on the flat underside; it carries the thin membrane where no pin can go.
+**Joints.** At each cut x = 223 mm: 2 pins; x = 446 mm: 2 pins. The crest pin is Ø4 × 60 mm carbon rod (half in each piece) in a Ø4.25 mm hole placed where the spine is thickest over the hole's whole length; the second pin, Ø3 × 30 mm toward the trailing edge, stops the pieces twisting. Glue the pins and the faces (2-part epoxy; CA is brittle in a landing), then glue the 18 × 0.8 mm splice strip across the seam on the flat underside: in flight the underside is the tension side, so the strip is the seam's main load path, and the pin is its backup.
 
-Ballast pocket in the nut: 336 cm³ (empty as printed).
+### Flight (the 15x is meant to fly)
+
+- **Ballast 261 g in the nut** (about 57 cm³ of steel shot; the pocket holds 336 cm³; pack it so it cannot shift, e.g. in epoxy or hot glue). That puts the CG at the natural 28% of the length, 188 mm from the nut end. Flying mass 609 g, 0.78 × the Froude-similar 783 g.
+- **Predicted steady flight** (natural seed scaled by Froude similarity, corrected for the lighter mass): descent 3.3 m/s, 195 rpm, tip speed 10 m/s. Not a measurement; the BEM model was validated at seed size only.
+- **Loads** at 3 × steady flight, lift spread ∝ chord × r², no relief from coning counted. Spin itself loads the seams very little; bending from lift sizes them.
+
+| seam at x [mm] | spin pull [N] | bending [N·m] | spine crest skin [MPa] (margin) | splice strip [MPa] (margin) | strip glue shear [MPa] (margin) | crest pin alone [N·m] (margin) |
+|---|---|---|---|---|---|---|
+| 223 | 20 | 5.4 | 19 (2.4×) | 3.4 (13×) | 0.30 (10×) | 12.0 (2.2×) |
+| 446 | 13 | 1.7 | 6 (7.0×) | 1.1 (41×) | 0.10 (31×) | 12.0 (7.2×) |
+
+Margins are against rough allowables (PETG 45 MPa in the layer plane, 20 MPa pin bearing, glue 3 MPa lap shear). The tightest is the spine's 0.8 mm top skin in compression at the first seam (2.4×): print the spine with 3 walls and 5 top layers (1.0 mm) or 25 % infill if you want more.
+- **Launch.** A samara needs height to spin up, and the distance grows with size. Scaling the ~1 m a natural seed needs gives roughly 15–45 m from a dead drop (an estimate, not modelled at this size). A drone release, a high window over open ground, or a spinning hand launch shortens it.
+- **Landing** is the hardest load: 609 g at 3.3 m/s is 3.3 J in steady flight and far more if it has not spun up. Fly over long grass or a net, and keep people out from under it: it is a 0.6 kg object with a 10 m/s tip.
 
 ![15x](x15/render_x15.png)
 
@@ -46,6 +59,11 @@ Spar: a tapered tube on the spine's crest line, Ø = crest thickness/φ. Spine: 
 | **total, with ripstop nylon** [kg] | **2.0** | **11.3** |
 | **total, with polyester heat-shrink aircraft fabric** [kg] | **2.1** | **11.7** |
 | printed parts (formers + hub + fittings) | 76 | 140 |
+| flight: mass with ballast allowance (×1.4) [kg] | 2.8 | 15.9 |
+| flight: descent speed from wing loading [m/s] | 2.1 | 2.5 |
+| flight: spar root bending at 3 × lift [N·m], stress [MPa] | 55, 46 | 626, 77 |
+
+Flight rows are rough: the ballast needed to bring the CG to 28 % is not computed for the skeletons (×1.4 is an allowance), and the spar stress uses a plain tube with the lift centred 0.3 L from the root. Pultruded carbon tube is good for several hundred MPa, so the spars as planned are not the weak point; the rib sockets, Y-fittings and the hub's spar socket are, and none of those is stress-checked yet.
 
 Compare: a solid printed wing at these sizes would take about 35 (50x) and 140 (100x) A1 plates for the wing alone.
 

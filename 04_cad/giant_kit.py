@@ -34,6 +34,8 @@ import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import species_kit as sk                 # noqa: E402
+sk.LATTICE = None    # the 15x split keeps the solid spine: its pins and splice strips run
+                     # through the spine, and its cells would need their own design
 import print_kit as pk                   # noqa: E402
 import samara_wireframe as sw            # noqa: E402
 
@@ -47,9 +49,17 @@ K15 = 15.0
 K_REF = 5.25                  # the species_kit sycamore print the vein sizes were tuned on
 MEM15 = 1.2                   # membrane: 6 layers at 0.2 mm (0.44 mm would tear at 670 mm)
 GAP = 6.0                     # bed margin
-PIN_D, PIN_HOLE, PIN_LEN = 3.0, 3.25, 30.0   # carbon rod Ø3 mm, 15 mm into each piece
+# Sized for flight (2026-12-18, flight_x15): the crest pin alone carries the seam's
+# bending at LOAD_FACTOR, the splice strip carries it again as the tension flange.
+PIN_D, PIN_HOLE, PIN_LEN = 4.0, 4.25, 60.0   # crest pin: carbon rod Ø4 mm, 30 mm each side
+PIN2_D, PIN2_HOLE, PIN2_LEN = 3.0, 3.25, 30.0  # second (anti-twist) pin toward the trailing edge
 PIN_WALL = 1.6                # minimum PETG around a pin hole
-SPLICE_W, SPLICE_T = 18.0, 0.6   # glue-on strip under each seam
+SPLICE_W, SPLICE_T = 18.0, 0.8   # glue-on strip under each seam (4 layers)
+LOAD_FACTOR = 3.0             # flight loads = LOAD_FACTOR × steady autorotation
+SKIN = 0.8                    # top / bottom solid skin of the infilled spine [mm]
+INFILL = 0.15
+PETG_YIELD, PETG_BEARING, GLUE_SHEAR = 45.0, 20.0, 3.0   # MPa: in-layer yield; allowable
+#   bearing of a pin on printed PETG; allowable lap shear of CA / epoxy on PETG (all rough)
 
 
 def set_print_scale(k):
@@ -91,18 +101,23 @@ def build_x15(out=OUT / "x15"):
     for xc in cuts:
         col = Z[int(round((xc - X0) / dx))]
         m = (gy <= np.interp(xc, x, yl)) & (gy >= np.interp(xc, x, yt))
-        ok = m & (col >= PIN_HOLE + 2 * PIN_WALL)
-        if not ok.any():
-            pins.append([]); continue
-        ys = [gy[ok][np.argmax(col[ok])]]                       # at the crest
-        far = gy[ok].min()                                      # and toward the trailing edge
-        if ys[0] - far > 3 * PIN_HOLE + 2 * PIN_WALL:
-            ys.append(far + PIN_HOLE / 2 + PIN_WALL)
         here = []
-        for y in ys:
-            zc = col[int(round((y - Y0) / dx))] / 2
-            holes.append(_rot_y_cyl(PIN_HOLE / 2, PIN_LEN + 1).translate([xc - PIN_LEN / 2 - 0.5, y, zc]))
-            here.append((float(y), float(zc)))
+        # crest pin: the straight hole with the most spine over its whole length
+        ia, ib = (int(round((xc + s * (PIN_LEN / 2 + 0.5) - X0) / dx)) for s in (-1, 1))
+        cover = np.where(m, Z[ia:ib + 1].min(axis=0), 0.0)      # thinnest spine along the hole
+        j = int(np.argmax(cover))
+        if cover[j] >= PIN_HOLE + 2 * PIN_WALL:
+            here.append((float(gy[j]), float(cover[j] / 2), PIN_D, PIN_HOLE, PIN_LEN, float(cover[j])))
+            # second, shorter pin toward the trailing edge: stops the pieces twisting
+            ia, ib = (int(round((xc + s * (PIN2_LEN / 2 + 0.5) - X0) / dx)) for s in (-1, 1))
+            cov2 = np.where(m & (gy < gy[j] - 3 * PIN_HOLE), Z[ia:ib + 1].min(axis=0), 0.0)
+            ok2 = np.flatnonzero(cov2 >= PIN2_HOLE + 2 * PIN_WALL)
+            if ok2.size:
+                j2 = ok2[0]                                     # the farthest back that fits
+                here.append((float(gy[j2]), float(cov2[j2] / 2), PIN2_D, PIN2_HOLE, PIN2_LEN,
+                             float(cov2[j2])))
+        for y, zc, _, dh, ln, _ in here:
+            holes.append(_rot_y_cyl(dh / 2, ln + 1).translate([xc - ln / 2 - 0.5, y, zc]))
         pins.append(here)
     for h in holes:
         part = part - h
@@ -140,8 +155,66 @@ def build_x15(out=OUT / "x15"):
         placed = _place(objs)
         pk.write_3mf(out / f"plate{i + 1}.3mf", placed)
     _render_x15(sp, c_max, info, cuts, pins, out / "render_x15.png")
+    flight = flight_x15(sp, c_max, info, mass, props["cen"][0] , cuts, pins)
     return dict(n=n, cuts=cuts, pins=pins, rows=rows, mass=mass, L=hi[0] - lo[0],
-                W=hi[1] - lo[1], H=hi[2], pocket=info["pocket_mm3"])
+                W=hi[1] - lo[1], H=hi[2], pocket=info["pocket_mm3"], flight=flight)
+
+
+def flight_x15(sp, c_max, info, m_print, x_print, cuts, pins):
+    """Flight loads on the 15x print and what the spine and each seam can take.
+
+    Ballast: enough in the nut to put the CG where the natural seed has it (sp.x_cg);
+    that comes out lighter than the Froude-similar mass, so the descent is slower than
+    similar. Steady state: V and spin from the natural seed by Froude scaling, corrected
+    for the mass ratio (V, Ω ∝ √m). Lift: equal to the weight, spread ∝ chord × r²
+    outboard of the spin axis (the CG). Seam loads at LOAD_FACTOR × steady (gusts, the
+    wobble of the transition); no relief from coning is counted (conservative).
+    Section: the spine as sliced (SKIN top and bottom, INFILL between, infill ignored)."""
+    X0, Y0, dx, Z = info["field"]
+    L = sp.L * K15
+    x_nut = info["nut_c"][0]
+    x_cg = sp.x_cg * L
+    ballast = max(m_print * (x_print - x_cg) / (x_cg - x_nut), 0.0)
+    m = m_print + ballast
+    m_sim = sp.mass * 1e-3 * K15 ** 3
+    f = np.sqrt(m / m_sim)
+    V, Om = sp.Vd * np.sqrt(K15) * f, sp.rpm / np.sqrt(K15) * f * 2 * np.pi / 60
+    inside = sk._inside_grid(sk.outline_xs(sp, c_max, K15), X0, Y0, dx, Z.shape)
+    gx = X0 + dx * np.arange(Z.shape[0])
+    Zi = np.where(inside, Z, 0.0)
+    mu = np.where(Zi > 2 * SKIN, 2 * SKIN + INFILL * (Zi - 2 * SKIN), Zi).sum(1) * dx * RHO_PETG
+    chord = inside.sum(1) * dx
+    lift = chord * np.clip(gx - x_cg, 0, None) ** 2
+    lift = lift / (lift.sum() * dx) * m * 1e-3 * 9.81              # N per mm of span
+    seams = []
+    for xc, ps in zip(cuts, pins):
+        ob = gx >= xc
+        T = Om ** 2 * (mu[ob] * 1e-3 * (gx[ob] - x_cg) * 1e-3).sum() * dx      # N, steady
+        Mb = (lift[ob] * (gx[ob] - xc)).sum() * dx * LOAD_FACTOR                # N·mm
+        Sh = lift[ob].sum() * dx * LOAD_FACTOR
+        col = Zi[int(round((xc - X0) / dx))]
+        zs = np.linspace(0, col.max(), 400)
+        dz = zs[1] - zs[0]
+        mat = (zs[None, :] <= col[:, None]) & ((zs[None, :] < SKIN) | (zs[None, :] > col[:, None] - SKIN))
+        A = mat.sum() * dx * dz
+        zb = (mat * zs[None, :]).sum() * dx * dz / A
+        I = (mat * (zs[None, :] - zb) ** 2).sum() * dx * dz
+        s_top = Mb * (col.max() - zb) / I                  # compression in the crest skin
+        w = float((col > 0).sum() * dx)                    # seam length = chord there
+        F_strip = Mb / max(col.max() - SKIN / 2, 1.0)      # strip as the tension flange
+        s_strip = F_strip / (w * SPLICE_T)
+        s_glue = F_strip / (w * SPLICE_W / 2)
+        M_pin = 0.0
+        if ps:                                             # crest pin, bearing on PETG
+            _, _, d, _, ln, _ = ps[0]
+            M_pin = PETG_BEARING * d * (ln / 2) ** 2 / 6
+        seams.append(dict(x=float(xc), T=T, M=Mb / 1e3, shear=Sh, crest=float(col.max()),
+                          s_top=s_top, sf_spine=PETG_YIELD / s_top, s_strip=s_strip,
+                          sf_strip=PETG_YIELD / s_strip, s_glue=s_glue, sf_glue=GLUE_SHEAR / s_glue,
+                          M_pin=M_pin / 1e3, sf_pin=M_pin / Mb if Mb else np.inf))
+    return dict(ballast=ballast, m=m, m_sim=m_sim, x_cg=x_cg, V=V, rpm=Om * 60 / (2 * np.pi),
+                tip=Om * (L - x_cg) * 1e-3, energy=0.5 * m * 1e-3 * V ** 2, seams=seams,
+                drop_m=15.0 * K15 / 5.0)
 
 
 def _place(objs):
@@ -188,8 +261,8 @@ def _render_x15(sp, c_max, info, cuts, pins, path):
     for xc, ps in zip(cuts, pins):
         ax.axvline(xc, color="k", lw=1.2, ls="--")
         ax.axvspan(xc - SPLICE_W / 2, xc + SPLICE_W / 2, color="#4a7bb7", alpha=0.18)
-        for y, _ in ps:
-            ax.plot([xc - PIN_LEN / 2, xc + PIN_LEN / 2], [y, y], color="#b22", lw=2.5)
+        for y, _, d, _, ln, _ in ps:
+            ax.plot([xc - ln / 2, xc + ln / 2], [y, y], color="#b22", lw=0.8 * d)
     ax.set_aspect("equal"); ax.set_xlabel("x [mm]"); ax.set_ylabel("y [mm]")
     ax.set_title("Cuts (dashed), splice strips under each seam (blue), pins (red), "
                  "spine thickness contours", fontsize=9)
@@ -352,13 +425,15 @@ def write_md(x15, skels, out=OUT):
               "**Joints.** At each cut " + "; ".join(
                   f"x = {c:.0f} mm: {len(p)} pin{'s' if len(p) != 1 else ''}"
                   for c, p in zip(x15["cuts"], x15["pins"])) +
-              f". Pins are Ø{PIN_D:g} × {PIN_LEN:g} mm carbon rod (half in each piece) in "
-              f"Ø{PIN_HOLE:g} mm holes through the spine, which is thick enough there "
-              f"(≥ {PIN_HOLE + 2 * PIN_WALL:.1f} mm). Glue the faces (CA or 2-part epoxy for PETG), "
-              f"then glue the {SPLICE_W:g} × {SPLICE_T:g} mm splice strip across the seam on the flat "
-              "underside; it carries the thin membrane where no pin can go.", "",
-              f"Ballast pocket in the nut: {x15['pocket'] / 1000:.0f} cm³ (empty as printed).",
-              "", "![15x](x15/render_x15.png)", "", "![cuts](x15/cuts_x15.png)", ""]
+              f". The crest pin is Ø{PIN_D:g} × {PIN_LEN:g} mm carbon rod (half in each piece) in a "
+              f"Ø{PIN_HOLE:g} mm hole placed where the spine is thickest over the hole's whole "
+              f"length; the second pin, Ø{PIN2_D:g} × {PIN2_LEN:g} mm toward the trailing edge, "
+              "stops the pieces twisting. Glue the pins and the faces (2-part epoxy; CA is "
+              f"brittle in a landing), then glue the {SPLICE_W:g} × {SPLICE_T:g} mm splice strip "
+              "across the seam on the flat underside: in flight the underside is the tension "
+              "side, so the strip is the seam's main load path, and the pin is its backup.", ""]
+        L += flight_md(x15) + [
+              "![15x](x15/render_x15.png)", "", "![cuts](x15/cuts_x15.png)", ""]
     L += ["## 50x and 100x fabric-span skeletons", "",
           "Spar: a tapered tube on the spine's crest line, Ø = crest thickness/φ. Spine: "
           "printed formers with the species kit's golden-section section, threaded on the spar "
@@ -400,12 +475,72 @@ def write_md(x15, skels, out=OUT):
         rows.append((f"**total, with {n.split(',')[0]}** [kg]",
                      lambda S, n=n: f"**{S['total'][n] / 1000:.1f}**"))
     rows.append(("printed parts (formers + hub + fittings)", lambda S: f"{S['printed_parts']}"))
+    rows += [("flight: mass with ballast allowance (×1.4) [kg]", lambda S: f"{skeleton_flight(S)['m']:.1f}"),
+             ("flight: descent speed from wing loading [m/s]", lambda S: f"{skeleton_flight(S)['V']:.1f}"),
+             (f"flight: spar root bending at {LOAD_FACTOR:g} × lift [N·m], stress [MPa]",
+              lambda S: f"{skeleton_flight(S)['M']:.0f}, {skeleton_flight(S)['sigma']:.0f}")]
     for lab, f in rows:
         L.append(f"| {lab} | " + " | ".join(f(S) for S in skels) + " |")
+    L += ["", "Flight rows are rough: the ballast needed to bring the CG to 28 % is not computed "
+          "for the skeletons (×1.4 is an allowance), and the spar stress uses a plain tube with "
+          "the lift centred 0.3 L from the root. Pultruded carbon tube is good for several "
+          "hundred MPa, so the spars as planned are not the weak point; the rib sockets, "
+          "Y-fittings and the hub's spar socket are, and none of those is stress-checked yet."]
     L += ["", "Compare: a solid printed wing at these sizes would take about 35 (50x) and 140 "
           "(100x) A1 plates for the wing alone.", ""]
     L += [f"![{S['k']:g}x](skeleton_{S['k']:g}x.png)" for S in skels] + [""]
     (out / "SKELETON.md").write_text("\n".join(L) + "\n")
+
+
+def flight_md(x15):
+    fl = x15["flight"]
+    st = fl["ballast"] / 4.6          # steel shot packs to about 4.6 g/cm³
+    L = ["### Flight (the 15x is meant to fly)", "",
+         f"- **Ballast {fl['ballast']:.0f} g in the nut** (about {st:.0f} cm³ of steel shot; the "
+         f"pocket holds {x15['pocket'] / 1000:.0f} cm³; pack it so it cannot shift, e.g. in epoxy "
+         f"or hot glue). That puts the CG at the natural {fl['x_cg'] / x15['L']:.0%} of the length, "
+         f"{fl['x_cg']:.0f} mm from the nut end. Flying mass {fl['m']:.0f} g, "
+         f"{fl['m'] / fl['m_sim']:.2f} × the Froude-similar {fl['m_sim']:.0f} g.",
+         f"- **Predicted steady flight** (natural seed scaled by Froude similarity, corrected for "
+         f"the lighter mass): descent {fl['V']:.1f} m/s, {fl['rpm']:.0f} rpm, tip speed "
+         f"{fl['tip']:.0f} m/s. Not a measurement; the BEM model was validated at seed size only.",
+         f"- **Loads** at {LOAD_FACTOR:g} × steady flight, lift spread ∝ chord × r², no relief from "
+         "coning counted. Spin itself loads the seams very little; bending from lift sizes them.",
+         "", "| seam at x [mm] | spin pull [N] | bending [N·m] | spine crest skin [MPa] (margin) | "
+         "splice strip [MPa] (margin) | strip glue shear [MPa] (margin) | crest pin alone [N·m] (margin) |",
+         "|---|---|---|---|---|---|---|"]
+    for s in fl["seams"]:
+        L.append(f"| {s['x']:.0f} | {s['T']:.0f} | {s['M']:.1f} | {s['s_top']:.0f} ({s['sf_spine']:.1f}×) | "
+                 f"{s['s_strip']:.1f} ({s['sf_strip']:.0f}×) | {s['s_glue']:.2f} ({s['sf_glue']:.0f}×) | "
+                 f"{s['M_pin']:.1f} ({s['sf_pin']:.1f}×) |")
+    worst = min(s["sf_spine"] for s in fl["seams"])
+    L += ["", f"Margins are against rough allowables (PETG {PETG_YIELD:g} MPa in the layer plane, "
+          f"{PETG_BEARING:g} MPa pin bearing, glue {GLUE_SHEAR:g} MPa lap shear). The tightest is the "
+          f"spine's {SKIN:g} mm top skin in compression at the first seam ({worst:.1f}×): print the "
+          "spine with 3 walls and 5 top layers (1.0 mm) or 25 % infill if you want more.",
+          f"- **Launch.** A samara needs height to spin up, and the distance grows with size. "
+          f"Scaling the ~1 m a natural seed needs gives roughly {fl['drop_m'] / 3:.0f}–{fl['drop_m']:.0f} m "
+          "from a dead drop (an estimate, not modelled at this size). A drone release, a high "
+          "window over open ground, or a spinning hand launch shortens it.",
+          f"- **Landing** is the hardest load: {fl['m']:.0f} g at {fl['V']:.1f} m/s is "
+          f"{fl['energy']:.1f} J in steady flight and far more if it has not spun up. Fly over long "
+          "grass or a net, and keep people out from under it: it is a "
+          f"{fl['m'] / 1000:.1f} kg object with a {fl['tip']:.0f} m/s tip.", ""]
+    return L
+
+
+def skeleton_flight(S):
+    """Rough flight numbers for a fabric skeleton: flying mass = build mass × 1.4 (CG
+    ballast allowance, not computed), descent from wing loading against the natural seed,
+    spar root bending at LOAD_FACTOR with the lift centred 0.3 L outboard of the root."""
+    sp = sk.SPECIES[KEY]
+    m = S["total"][next(iter(FABRIC_GSM))] * 1.4 / 1000                  # kg
+    wl_nat = sp.mass * 1e-6 / (sp.area * 1e-6)
+    V = sp.Vd * np.sqrt(m / S["plan_m2"] / wl_nat)
+    Mb = m * 9.81 * 0.3 * S["L"] / 1000 * LOAD_FACTOR                    # N·m
+    D, t = S["spar_d"][0], S["cfg"]["spar_wall"]
+    I = np.pi / 64 * (D ** 4 - (D - 2 * t) ** 4)
+    return dict(m=m, V=V, M=Mb, sigma=Mb * 1e3 * D / 2 / I)
 
 
 def main():

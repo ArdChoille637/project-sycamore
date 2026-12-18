@@ -6,11 +6,11 @@ One-piece samaras, STL in millimetres, printed flat (no supports). Outlines are 
 
 | species | flight | natural L [mm] | area [mm²] | mass [mg] | V_d [m/s] | spin [rpm] | scale k (similar k) | print L [mm] | footprint [mm] | PLA [g] | ballast [g] | total [g] | mass ÷ similar | CG natural → print |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| acer_pseudoplatanus | autorotation | 44.7 | 499 | 232.0 | 0.97 | 857 | 5.25 (7) | 235 | 235 × 84 × 24.4 | 24.5 | 16.4 | 40.9 | 1.22 | 28.0 → 28.0 % |
-| acer_platanoides | autorotation | 56.5 | 481 | 102.4 | 1.10 | 777 | 4.25 (none) | 240 | 240 × 56 × 10.2 | 14.0 | 4.0 | 18.0 | 2.29 | 28.5 → 28.5 % |
+| acer_pseudoplatanus | autorotation | 44.7 | 499 | 232.0 | 0.97 | 857 | 5.25 (6.5) | 235 | 235 × 84 × 24.4 | 24.3 | 16.4 | 40.7 | 1.21 | 28.0 → 28.0 % |
+| acer_platanoides | autorotation | 56.5 | 481 | 102.4 | 1.10 | 777 | 4.25 (none) | 240 | 240 × 56 × 10.2 | 14.1 | 4.1 | 18.1 | 2.31 | 28.5 → 28.5 % |
 | fraxinus_americana | rolling | 35.0 | 187 | 39.0 | 1.31 | 4227 | 4.75 (4.75) | 166 | 166 × 45 × 9.3 | 6.4 | 0.0 | 6.4 | 1.53 | – → 46.2 % |
 | liriodendron_tulipifera | rolling | 36.0 | 214 | 47.0 | 1.48 | 4808 | 4.75 (4.75) | 171 | 171 × 47 × 10.9 | 7.7 | 0.0 | 7.7 | 1.53 | – → 40.7 % |
-| acer_pseudoplatanus_pair | pair | 44.7 | 998 | 464.0 | – | – | 3.5 (7) | 156 | 242 × 109 × 16.3 | 18.2 | 12.6 | 30.8 | 1.55 | 28.0 → – % |
+| acer_pseudoplatanus_pair | pair | 44.7 | 998 | 464.0 | – | – | 3.5 (6.5) | 156 | 242 × 109 × 16.3 | 18.4 | 12.7 | 31.1 | 1.56 | 28.0 → – % |
 | acer_platanoides_pair | pair | 56.5 | 961 | 204.8 | – | – | 2.75 (none) | 155 | 297 × 36 × 6.6 | 9.4 | 2.3 | 11.7 | 2.75 | 28.5 → – % |
 
 Similar k is the scale at which a print ballasted to m_nat·k³ also has the natural CG (maples) or the target size (ash, tulip tree). Where the bed forces a smaller k, the bare wing is relatively too heavy, the nut is ballasted for the CG anyway, and the print is heavier than similar by 'mass ÷ similar': it should fall √(that) faster than the scaled-up natural seed, which the predictions include. 'none': the bare print is already heavier than similar at any scale that fits (the Norway maple's wing is very light, 0.21 kg/m² for the whole seed), so the largest scale that fits is used, which comes closest.
@@ -21,11 +21,11 @@ Spin is about the vertical axis for the maples and the roll rate about the samar
 
 | species | total [g] | similarity V_d [m/s] | similarity spin [rpm] | BEM V_d [m/s] | BEM RPM | BEM on the natural seed [m/s] | pocket: lead shot holds [g] |
 |---|---|---|---|---|---|---|---|
-| acer_pseudoplatanus | 40.9 | 2.45 | 413 | 2.45 | 520 | 0.97 | 93.3 |
-| acer_platanoides | 18.0 | 3.43 | 570 | 1.85 | 461 | 0.59 | 55.6 |
+| acer_pseudoplatanus | 40.7 | 2.45 | 412 | 2.45 | 518 | 0.97 | 93.3 |
+| acer_platanoides | 18.1 | 3.44 | 573 | 1.86 | 463 | 0.59 | 55.6 |
 | fraxinus_americana | 6.4 | 3.53 | 2398 | – | – | – | 13.5 |
 | liriodendron_tulipifera | 7.7 | 3.98 | 2725 | – | – | – | 18.7 |
-| acer_pseudoplatanus_pair | 30.8 | – | – | – | – | – | 54.5 |
+| acer_pseudoplatanus_pair | 31.1 | – | – | – | – | – | 54.5 |
 | acer_platanoides_pair | 11.7 | – | – | 1.87 | 630 | – | 28.9 |
 
 Similarity = the measured natural V_d and spin carried to the print by Froude scaling (V ∝ √k at the k³ mass). BEM = the repo's blade-element model on this outline (maples only; rolling samaras are not rotors). The 'natural seed' column runs the same BEM at natural size and mass: compare it with the published V_d to see how well the model does on the real seed before trusting it on the print.
@@ -48,7 +48,16 @@ The wing is one heightfield over the outline, flat on the bed, so it prints with
 - **Veins**: primaries leave the spine's slope all along the wing (maples: the first ones out of the nut), sweep toward the tip and turn to meet the free edge square-on; each ends in a Y and most arms fork again, so the vein ends spread evenly along the edge. Cos² ridges 1.3 mm wide × 0.4 mm high, 1.05 mm wide × 0.32 mm high, 0.9 mm wide × 0.24 mm high by generation.
 - **Marginal vein**: a 1.2 mm × 0.2 mm lip along the free edge, which carries the thin edge (it is what stops real samaras tearing further).
 - **Edge raggedness**: the free edge wobbles (≈1/f spectrum, RMS edge_amp × max chord) and has a few small nicks; the leading edge stays smooth. Seeded by the species name, so every build is identical.
-- Where the wing is thicker than the top + bottom shells (1.6 mm) the slicer fills it at 15 % gyroid; the mass and CG above count that.
+
+### Hollow spine (`spine_lattice.py`)
+
+From just past the nut, wherever the spine is at least 2.16 mm thick, it is hollow: 0.48 mm top and bottom skins (1 mm side wall in from the outline) over cells cut between vertical webs. Each web grows a 0.9 mm quarter-round foot where it meets a skin, and the cells have rounded corners, so load passes from wall to web without a sharp corner (fillets cut the stress peak at a strut joint and move failure away from it in printed lattices). Three generations of web, each thinner: transverse webs (0.84 mm) at a pitch of φ² × the local cavity height (4–12 mm), so the cells shrink with the spine toward the tip and keep one shape; diagonals between them (0.6 mm, triangulated cells); and a crest web (0.45 mm) where the cavity is taller than 2.62 mm. Webs are vertical and the ceilings arch off the feet, so nothing needs support; the ceiling bridges at most one pitch.
+
+On these drop prints the hollow spine weighs about the same as the old solid skins with 15 % gyroid (the old spine was already mostly infill, and the membrane and nut carry most of the mass); what changes is that the inside is a designed, triangulated structure with thinner skins instead of the slicer's generic infill. Whether that is stiffer per gram in PLA is what the bending coupons (`04_cad/coupons/COUPONS.md`) are for. The ash and tulip-tree midribs are too thin for cells and stay solid. `spine_<species>.png` shows the cells and sections; `--solid-spine` builds the old spine.
+
+### Vein-aligned membrane (`vein_infill.py`, experimental)
+
+The membrane is solid layers, so the slicer's line direction is its grain. Natural samara wings set their fibre direction region by region, and spin does not tension the membrane across the chord (it pulls along the span), so the grain matters. The membrane is split into zones by the direction of the nearest vein (smoothed over 3 mm, binned to 15°); `3mf/vein/<plate>_vein.3mf` carries one Bambu Studio modifier per zone that sets `infill_direction` to that angle with the aligned-rectilinear pattern (every layer the same way), so the lines run along the veins. These project files were written from Bambu Studio's file-format source and have not been opened in Bambu Studio yet. If one does not open, or the object list shows no "veins … deg" modifiers, print the plain plate in `3mf/` instead. The zones and their angles are drawn in `spine_<species>.png`.
 
 ## Reference photographs
 
